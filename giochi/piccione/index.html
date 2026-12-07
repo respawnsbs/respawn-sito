@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17142d">
+  <meta name="description" content="Piccione Panico: un piccione, un jetpack discutibile e un solo bottone. Gratis, senza pubblicità.">
+  <title>Piccione Panico — Un piccione. Zero dignità.</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="mini-brand" aria-label="Piccione Panico">
+        <span class="brand-mark">PP</span>
+        <span>PICCIONE PANICO</span>
+      </div>
+      <div class="top-actions">
+        <button id="wardrobeButton" class="icon-button" type="button" aria-label="Apri il guardaroba" title="Guardaroba">🐦</button>
+        <button id="soundButton" class="icon-button" type="button" aria-label="Disattiva audio" aria-pressed="true" title="Audio">🔊</button>
+      </div>
+    </header>
+
+    <section id="gameShell" class="game-shell" aria-label="Area di gioco">
+      <canvas id="gameCanvas" width="480" height="720" tabindex="0" aria-label="Piccione Panico. Premi spazio, clicca o tocca per sbattere le ali.">
+        Il tuo browser non supporta Canvas. Prova con un browser aggiornato.
+      </canvas>
+
+      <div id="hud" class="hud" hidden>
+        <div class="score-block">
+          <span id="score" class="score">0</span>
+          <span id="modeLabel" class="mode-label">INFINITA</span>
+        </div>
+        <div class="hud-right">
+          <div class="crumb-pill" aria-label="Briciole raccolte in questa partita">
+            <span class="crumb-icon" aria-hidden="true"></span>
+            <span id="runCrumbs">0</span>
+          </div>
+          <button id="pauseButton" class="pause-button" type="button" aria-label="Metti in pausa" title="Pausa (P)">Ⅱ</button>
+        </div>
+      </div>
+
+      <div id="menu" class="overlay menu-overlay">
+        <div class="panel menu-panel">
+          <div class="eyebrow">UN CAPOLAVORO INUTILE</div>
+          <h1>PICCIONE<br><span>PANICO</span></h1>
+          <p class="tagline">Piero non ha un piano.<br>Ha solo un bottone.</p>
+          <button id="playButton" class="button primary-button" type="button">
+            <span aria-hidden="true">▶</span> VOLA
+          </button>
+          <button id="dailyButton" class="button daily-button" type="button">
+            <span class="daily-gem" aria-hidden="true">◆</span>
+            <span>SFIDA DI OGGI<small id="dailyStatus">La stessa città per tutti</small></span>
+          </button>
+          <div class="menu-stats">
+            <div><span id="menuBest">0</span><small>RECORD</small></div>
+            <div class="stat-divider"></div>
+            <div><span id="menuCrumbs">0</span><small>BRICIOLE</small></div>
+          </div>
+          <p class="controls-hint"><kbd>SPAZIO</kbd> · CLICK · TOCCO</p>
+        </div>
+      </div>
+
+      <div id="gameover" class="overlay gameover-overlay" hidden>
+        <div class="panel gameover-panel">
+          <div id="finalMode" class="eyebrow">VOLO CONCLUSO</div>
+          <h2 id="finalRank">STATUINA DA PIAZZA</h2>
+          <div class="final-score-wrap">
+            <span id="finalScore">0</span>
+            <small>PUNTI</small>
+          </div>
+          <p id="newBest" class="new-best" hidden>★ NUOVO RECORD ★</p>
+          <div class="run-summary">
+            <span><span class="crumb-icon" aria-hidden="true"></span> <strong id="finalCrumbs">0</strong> briciole</span>
+            <span>Migliore: <strong id="finalBest">0</strong></span>
+          </div>
+          <p id="unlockMessage" class="unlock-message" hidden></p>
+          <button id="retryButton" class="button primary-button" type="button">↻ ANCORA UNA</button>
+          <button id="shareButton" class="button share-button" type="button">CONDIVIDI IL DISASTRO</button>
+          <button id="menuButton" class="text-button" type="button">TORNA AL NIDO</button>
+        </div>
+      </div>
+
+      <div id="pauseOverlay" class="overlay pause-overlay" hidden>
+        <div class="panel pause-panel">
+          <div class="eyebrow">PAUSA TECNICA</div>
+          <h2>ANCHE I PICCIONI<br>RESPIRANO.</h2>
+          <button id="resumeButton" class="button primary-button" type="button">▶ RIPRENDI</button>
+          <button id="pauseMenuButton" class="text-button" type="button">TORNA AL NIDO</button>
+        </div>
+      </div>
+
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <p class="below-game"><span>SPAZIO / ↑ per volare</span><span>P per pausa</span></p>
+    <footer>Gratis. Niente ads. Niente account. Solo piccioni.</footer>
+  </main>
+
+  <dialog id="wardrobe" class="wardrobe">
+    <div class="wardrobe-header">
+      <div>
+        <div class="eyebrow">ALTA MODA DA CORNICIONE</div>
+        <h2>IL NIDO</h2>
+      </div>
+      <button id="closeWardrobe" class="icon-button" type="button" aria-label="Chiudi il guardaroba">✕</button>
+    </div>
+    <p class="wardrobe-balance"><span class="crumb-icon" aria-hidden="true"></span> <strong id="wardrobeCrumbs">0</strong> briciole raccolte</p>
+    <div id="skinGrid" class="skin-grid"></div>
+    <p class="wardrobe-note">Gli outfit sono solo estetici. La dignità non è sbloccabile.</p>
+  </dialog>
+
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
