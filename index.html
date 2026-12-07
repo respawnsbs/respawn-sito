@@ -69,21 +69,21 @@ body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opa
 .minimappa canvas{width:100%;height:100%;display:block}
 .minimappa::after{content:"N";position:absolute;top:4px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:.6rem;color:var(--muted)}
 
-.carta{left:50%;bottom:calc(var(--hud-b) + var(--sb));transform:translate(-50%,20px);width:min(460px,calc(100% - 32px));padding:18px 20px;border-radius:18px;border:1px solid color-mix(in srgb,var(--c,#fff) 45%,transparent);background:linear-gradient(160deg,rgba(22,20,32,.86),rgba(10,10,16,.8));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transition:opacity .3s,transform .3s;box-shadow:0 20px 60px -20px rgba(0,0,0,.9)}
+.carta{left:50%;bottom:calc(var(--hud-b) + var(--sb));transform:translate(-50%,20px);display:flex;align-items:center;gap:14px;width:max-content;max-width:min(420px,calc(100% - 32px));padding:8px 8px 8px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c,#fff) 45%,transparent);background:linear-gradient(160deg,rgba(22,20,32,.86),rgba(10,10,16,.8));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;transition:opacity .3s,transform .3s;box-shadow:0 20px 60px -20px rgba(0,0,0,.9)}
 .carta.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-.carta .riga{display:flex;justify-content:space-between;align-items:center;color:var(--muted)}
+.carta-testo{min-width:0;overflow:hidden}
+.carta .riga{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.62rem;white-space:nowrap}
+.carta .riga .fase{padding:2px 8px}
 .fase{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c,var(--acc)) 45%,transparent);color:var(--c,var(--acc));background:color-mix(in srgb,var(--c,var(--acc)) 10%,transparent)}
 .fase::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;animation:batti 1.6s ease-in-out infinite}
 @keyframes batti{50%{opacity:.25}}
-.carta h2{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;margin:10px 0 2px;line-height:1}
-.carta .gen{color:var(--muted);font-size:.88rem}
-.carta p{margin-top:10px;font-size:.92rem;line-height:1.5;color:#cfcad6}
-.carta .azione{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--c);font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase}
-.carta .azione button{padding:10px 16px;border-radius:10px;background:var(--c);color:#07070b;font-weight:700;font-family:var(--display);letter-spacing:0;text-transform:none;font-size:.9rem}
+.carta h2{font-size:1.15rem;font-weight:800;letter-spacing:-.02em;margin:5px 0 0;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.carta button{flex:none;min-height:44px;padding:0 18px;border-radius:11px;background:var(--c);color:#07070b;font-weight:700;font-size:.9rem}
 
 .scendi{left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);color:var(--muted);font-size:.62rem;white-space:nowrap;transition:opacity .3s}
 .carta.on ~ .scendi{opacity:0}
 #mondo:has(.carta.on) .tasti{opacity:0}
+.obiettivo{transition:opacity .3s}
 
 /* comandi touch */
 .joy{position:absolute;left:0;bottom:0;width:50%;height:55%;z-index:6;display:none;touch-action:none}
@@ -226,8 +226,6 @@ footer small a{text-decoration:underline}
 @media (max-width:860px){
   :root{--mm-top:74px;--mm:118px}
   .obiettivo p{display:none}
-  .carta{bottom:auto;top:calc(var(--mm-top) + var(--mm) + 66px + var(--st));padding:14px 16px}
-  .carta p{display:none}
   .tabellone{grid-template-columns:1fr;transform:none}
   .colonna{min-height:auto;border-right:0;border-bottom:1px solid var(--line)}
   .diario li{grid-template-columns:1fr;gap:6px}
@@ -238,6 +236,12 @@ footer small a{text-decoration:underline}
   footer nav{display:none}
   .obiettivo h1{font-size:clamp(1.15rem,6.2vw,1.5rem)}
   .obiettivo .mono{font-size:.62rem;letter-spacing:.1em}
+  /* telefoni in verticale: in basso ci sono joystick e Salta, quindi la barretta del portale
+     va in alto a sinistra al posto del titolo della sala, lontana dal video del portale */
+  .carta{left:calc(var(--px) + var(--sl));top:calc(var(--mm-top) + var(--st));bottom:auto;transform:translateY(-10px);max-width:calc(100% - var(--mm) - 2*var(--px) - 16px - var(--sl) - var(--sr))}
+  .carta.on{transform:none}
+  #mondo:has(.carta.on) .obiettivo{opacity:0}
+  #c-num{display:none}   /* stretto: bastano fase e nome */
   /* tasto del personaggio sopra "Salta": a portata di pollice e lontano dalle scritte dei portali */
   .tocco .scelta{top:auto;bottom:calc(172px + var(--sb));right:calc(14px + var(--sr))}
 }
@@ -247,9 +251,7 @@ footer small a{text-decoration:underline}
   :root{--px:12px;--mm:84px}
   .logo{font-size:1rem;letter-spacing:.2em;gap:9px}
   .obiettivo .mono::before{display:none}
-  .carta{width:calc(100% - 20px);padding:12px 14px}
-  .carta h2{font-size:1.35rem}
-  .carta .azione{font-size:.6rem}
+  .carta h2{font-size:1rem}
   .joy-base{width:100px;height:100px;margin:-50px 0 0 -50px;left:calc(70px + var(--sl))}
   .salta{width:58px;height:58px;right:calc(14px + var(--sr))}
   .info{padding:16px 4px 4px}
@@ -265,13 +267,8 @@ footer small a{text-decoration:underline}
   .obiettivo{max-width:min(300px,40vw)}
   .tasti{display:none}
   .scendi{display:none}
-  .carta{top:auto;bottom:calc(var(--hud-b) + var(--sb));width:min(400px,calc(100% - 300px));min-width:250px;padding:10px 14px}
-  #mondo:not(.tocco) .carta{left:calc(var(--px) + var(--sl));transform:translateY(20px);width:min(400px,calc(100% - 330px))}
-  #mondo:not(.tocco) .carta.on{transform:none}
-  .carta h2{font-size:1.2rem;margin:6px 0 0}
-  .carta .gen,.carta p{display:none}
-  .carta .azione{margin-top:8px}
-  .carta .azione button{padding:8px 14px}
+  .carta{max-width:calc(100% - 320px)}
+  .carta h2{font-size:1rem}
   .tocco .scelta{top:auto;bottom:calc(100px + var(--sb));right:calc(16px + var(--sr))}
   .scelta .mono{display:none}
   .scelta-lista button{width:58px;padding:6px 3px 5px}
@@ -288,14 +285,12 @@ footer small a{text-decoration:underline}
   :root{--mm:180px;--mm-top:100px}
   section.blocco,footer{max-width:1560px}
   .griglia{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
-  .carta{width:min(520px,calc(100% - 32px))}
   .scelta-lista button{width:78px}
 }
 @media (min-width:2400px){
   html{font-size:125%}
   :root{--mm:210px;--mm-top:116px}
   section.blocco,footer{max-width:1880px}
-  .carta{width:560px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
@@ -338,12 +333,14 @@ footer small a{text-decoration:underline}
     <div class="scelta-lista" id="scelta-lista"></div>
   </div>
 
+  <!-- vicino a un portale: solo una barretta compatta (nome + Entra), così non copre il video;
+       genere e descrizione compaiono quando si entra nel portale -->
   <div class="hud carta" id="carta">
-    <div class="riga mono"><span id="c-num">Mondo 01</span><span class="fase" id="c-fase">Prototipo</span></div>
-    <h2 id="c-nome">—</h2>
-    <div class="gen" id="c-gen">—</div>
-    <p id="c-desc"></p>
-    <div class="azione"><span id="c-azione">Attraversa il portale</span><button id="c-entra">Entra</button></div>
+    <div class="carta-testo">
+      <div class="riga mono"><span id="c-num">Mondo 01</span><span class="fase" id="c-fase">Prototipo</span></div>
+      <h2 id="c-nome">—</h2>
+    </div>
+    <button id="c-entra">Entra</button>
   </div>
   <div class="hud scendi mono">Scorri per l'elenco dei mondi ↓</div>
 
@@ -475,6 +472,23 @@ const MONDI = [
     desc:"Un accampamento che cresce nella nebbia di cenere, un bosco da esplorare e battaglie a stanze con i Legati.",
     prossimo:"Nuovi edifici per l'accampamento.",
     etichette:["isometrico","6 Legati","2 boss"], anteprima:"https://respawnsbs.github.io/nexus-di-cenere-web/" },
+  { id:"nighttouge", nome:"NightTouge", colore:"#ff3d8b", fase:2, clip:"anteprime/nighttouge.mp4",
+    genere:"Drift · guida 3D in montagna", motore:"Godot 4", piattaforme:["PC","Android"],
+    desc:"Derapate sul Passo dei Cedri, una strada di montagna giapponese tra paesi, cedri e luci della sera. Garage, nitro, giorno e notte; auto e mappe nuove si aggiungono con le mod.",
+    prossimo:"Nuove auto e nuovi passi di montagna.",
+    etichette:["drift","giorno e notte","controller"], anteprima:null,
+    scarica:"https://github.com/respawnsbs/respawn-sito/releases/download/nighttouge-v0.1/NightTouge-Windows.zip",
+    scarica_android:"https://github.com/respawnsbs/respawn-sito/releases/download/nighttouge-v0.1/NightTouge-Android.apk" },
+  { id:"inzan", nome:"INZAN", colore:"#e8384f", fase:1, clip:null, foto:"anteprime/inzan.jpg",
+    genere:"Azione 3D · ninja in stile anime", motore:"Three.js", piattaforme:["PC","Browser"],
+    desc:"Un ninja che combatte con i sigilli delle mani: ogni sequenza di segni scatena una tecnica diversa, e il terreno si spacca sotto i colpi.",
+    prossimo:"Nuovi avversari da sfidare.",
+    etichette:["sigilli","tecniche","terreno distruttibile"], anteprima:"giochi/inzan/" },
+  { id:"skybone", nome:"Skybone", colore:"#7db4ff", fase:1, clip:null, foto:"anteprime/skybone.jpg",
+    genere:"Mondo aperto · in volo su un drago", motore:"Three.js", piattaforme:["PC","Browser"],
+    desc:"In sella a Veyra, un drago, sopra oceano e scogliere: picchiate, voli radenti sull'acqua e la libertà di scendere a terra quando vuoi.",
+    prossimo:"Nuove terre da sorvolare.",
+    etichette:["drago","volo libero","mouse e tastiera"], anteprima:"giochi/skybone/" },
   { id:"arena", nome:"Emberfall", colore:"#b6f03c", fase:1, clip:"anteprime/arena.mp4",
     genere:"Roguelite dark fantasy · arena a ondate", motore:"HTML5 Canvas", piattaforme:["PC","Browser"],
     desc:"Sei l'ultimo custode di un bosco invaso dalla nebbia: resisti alle ondate di mostri notte dopo notte e tra una e l'altra potenzi l'eroe.",
@@ -485,13 +499,6 @@ const MONDI = [
     desc:"Gloo è una gelatina cosmica che aspira le creature corrotte, ne assorbe il potere e cambia forma per risolvere enigmi e battere i Warden.",
     prossimo:"Nuovi mondi sulla mappa galattica.",
     etichette:["pixel art","cambia forma","4 boss"], anteprima:"giochi/gloo/" },
-  { id:"nighttouge", nome:"NightTouge", colore:"#ff3d8b", fase:2, clip:"anteprime/nighttouge.mp4",
-    genere:"Drift · guida 3D in montagna", motore:"Godot 4", piattaforme:["PC","Android"],
-    desc:"Derapate sul Passo dei Cedri, una strada di montagna giapponese tra paesi, cedri e luci della sera. Garage, nitro, giorno e notte; auto e mappe nuove si aggiungono con le mod.",
-    prossimo:"Nuove auto e nuovi passi di montagna.",
-    etichette:["drift","giorno e notte","controller"], anteprima:null,
-    scarica:"https://github.com/respawnsbs/respawn-sito/releases/download/nighttouge-v0.1/NightTouge-Windows.zip",
-    scarica_android:"https://github.com/respawnsbs/respawn-sito/releases/download/nighttouge-v0.1/NightTouge-Android.apk" },
   { id:"prossimo", nome:"Prossimo mondo", colore:"#9a8cff", fase:0, clip:null,
     genere:"Ancora da immaginare", motore:"—", piattaforme:[],
     desc:"Questo portale è ancora spento. Il prossimo gioco nascerà qui.",
@@ -501,6 +508,7 @@ const MONDI = [
 /* NOVITÀ — solo gli annunci importanti (nuovo spirito, nuovo livello, gioco scaricabile...),
    non i singoli lavori di sviluppo. Dal più recente al più vecchio. */
 const DIARIO = [
+  { data:"2026-12-07", mondo:"inzan", testo:"Due nuovi mondi aprono i portali: INZAN e Skybone, da provare nel browser." },
   { data:"2026-12-06", mondo:"spiriti", testo:"Spiriti Elementali si può giocare nel browser, in sette lingue." },
   { data:"2026-11-20", mondo:"spiriti", testo:"Il primo livello è pronto: il Bosco delle Radici, con segreti e reliquie da trovare." },
   { data:"2026-11-19", mondo:"spiriti", testo:"Arriva il quinto spirito: la Natura." },
@@ -533,6 +541,7 @@ const DIARIO = [
     s.className = "scheda"; s.id = "mondo-" + m.id; s.style.setProperty("--c", m.colore);
     const arte = m.clip
       ? `<video muted loop playsinline preload="none" poster="${m.clip.replace(".mp4",".jpg")}" src="${m.clip}"></video><span class="live">PARTITA</span>`
+      : m.foto ? `<img src="${m.foto}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">`
       : `<span class="lettera">?</span>`;
     s.innerHTML = `
       <div class="arte">${arte}<span class="nastro"></span></div>
@@ -968,8 +977,11 @@ const portali = CON_PORTALE.map((m, i) => {
     map = new THREE.VideoTexture(v); map.colorSpace = THREE.SRGBColorSpace;
     // sui telefoni gira solo il video del portale più vicino: gli altri mostrano la loro foto
     if (tocco){ foto = new THREE.TextureLoader().load(m.clip.replace(".mp4", ".jpg")); foto.colorSpace = THREE.SRGBColorSpace; }
+  } else if (m.foto){
+    // giochi ancora senza video: il portale mostra un'immagine fissa
+    foto = new THREE.TextureLoader().load(m.foto); foto.colorSpace = THREE.SRGBColorSpace;
   }
-  const mat = schermoMat(m, foto || map, !m.clip);
+  const mat = schermoMat(m, foto || map, !m.clip && !m.foto);
   const schermo = new THREE.Mesh(new THREE.PlaneGeometry(LARGH, ALT), mat);
   schermo.position.set(0, BASE_Y + ALT/2, .03); g.add(schermo);
   const retro = new THREE.Mesh(new THREE.PlaneGeometry(LARGH, ALT), new THREE.MeshBasicMaterial({ color:C(m.colore).multiplyScalar(.12) }));
@@ -1231,9 +1243,9 @@ let scatto = true, comparsa = 1, entrando = null, bloccato = false;
 const tasti = {};
 const joy = { x:0, y:0, id:null };
 
-function respawn(p, verso){
+function respawn(p, verso, camScarto = 0){
   pos.copy(p); vel.set(0,0,0); vy = 0;
-  yaw = verso; camYaw = camYawS = verso + Math.PI;
+  yaw = verso; camYaw = camYawS = verso + Math.PI + camScarto;
   comparsa = 0; scatto = true; raggio.position.set(p.x, 7, p.z); raggioMat.uniforms.uA.value = 1;
   gesto("Wave");
 }
@@ -1345,7 +1357,7 @@ function entra(i){
 function mostraDentro(i){
   const m = MONDI[i];
   entrando.fase = "dentro";
-  document.getElementById("e-sopra").textContent = `Mondo ${pad(i+1)} · ${FASI[m.fase]}`;
+  document.getElementById("e-sopra").textContent = `Mondo ${pad(i+1)} · ${FASI[m.fase]} · ${m.genere}`;
   document.getElementById("e-nome").textContent = m.nome;
   const arrivo = document.getElementById("e-arrivo");
   clearInterval(timerVai);
@@ -1354,8 +1366,8 @@ function mostraDentro(i){
     eVai.hidden = false; eVai.href = m.anteprima;
     eVai.onclick = () => { clearInterval(timerVai); try { sessionStorage.setItem("respawn-portale", i); } catch {} };
     eTorna.textContent = "Resta nella sala";
-    let n = 3;
-    document.getElementById("e-testo").textContent = `Stai entrando nell'anteprima di ${m.nome}. Il gioco è ancora in costruzione: quello che vedi può cambiare.`;
+    let n = 5;   // 5 secondi: il tempo di leggere la descrizione
+    document.getElementById("e-testo").textContent = `${m.desc} È un'anteprima: il gioco è ancora in costruzione e quello che vedi può cambiare.`;
     arrivo.textContent = `Ingresso tra ${n}…`;
     timerVai = setInterval(() => {
       n--; arrivo.textContent = n > 0 ? `Ingresso tra ${n}…` : "Ingresso…";
@@ -1402,8 +1414,9 @@ function apriNexus(){
 addEventListener("sala:vai", e => {
   if (entrando){ clearInterval(timerVai); entrataEl.classList.remove("on"); entrando = null; bloccato = false; }
   if (!portali[e.detail]){ respawn(new THREE.Vector3(PIAZZA.x, 0, PIAZZA.z + 5.6), Math.PI); return; }   // giochi senza portale: davanti al Nexus
-  const d = davantiA(e.detail, 6.5);
-  respawn(d.punto, d.versoPortale);
+  // più vicino al portale e con la camera un po' di lato: dritta dietro finiva dentro l'ologramma del Nexus
+  const d = davantiA(e.detail, 4.5);
+  respawn(d.punto, d.versoPortale, .5);
 });
 
 /* ---------- carta del portale vicino ---------- */
@@ -1419,9 +1432,6 @@ function mostraCarta(i){
     document.getElementById("c-num").textContent = "Nexus";
     document.getElementById("c-fase").textContent = `${pad(MONDI.length)} mondi`;
     document.getElementById("c-nome").textContent = "Nexus";
-    document.getElementById("c-gen").textContent = "La mappa di tutti i mondi";
-    document.getElementById("c-desc").textContent = "Qui ci sono tutti i giochi, anche quelli che non hanno ancora un portale nella sala.";
-    document.getElementById("c-azione").textContent = "Apri l'elenco completo";
     btnEntra.textContent = "Apri";
     cartaEl.classList.add("on");
     document.documentElement.style.setProperty("--acc", TEAL);
@@ -1433,9 +1443,6 @@ function mostraCarta(i){
   document.getElementById("c-num").textContent = `Mondo ${pad(i+1)}`;
   document.getElementById("c-fase").textContent = FASI[m.fase];
   document.getElementById("c-nome").textContent = m.nome;
-  document.getElementById("c-gen").textContent = m.genere + (m.nomeNota ? ` · ${m.nomeNota}` : "");
-  document.getElementById("c-desc").textContent = m.desc;
-  document.getElementById("c-azione").textContent = m.anteprima ? "Attraversa il portale per giocare l'anteprima" : m.scarica ? (m.scarica_android ? "Attraversa il portale per scaricarlo su PC o Android" : "Attraversa il portale per scaricarlo su PC") : "Attraversa il portale · in costruzione";
   cartaEl.classList.add("on");
   document.documentElement.style.setProperty("--acc", m.colore);
 }
