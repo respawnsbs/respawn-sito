@@ -494,6 +494,11 @@ const MONDI = [
     desc:"Piero è un piccione con un jetpack discutibile: un solo tasto per passare tra i tubi sopra la città, raccogliere briciole e battere il record. Ogni giorno c'è una sfida uguale per tutti.",
     prossimo:"Nuovi look per Piero.",
     etichette:["un tasto","sfida del giorno","telefono"], anteprima:"giochi/piccione/" },
+  { id:"turbogol", nome:"TURBOGOL", colore:"#8b3dff", fase:1, clip:null, foto:"anteprime/turbogol.jpg",
+    genere:"Calcio con auto a razzo · arena 3D", motore:"Three.js", piattaforme:["Browser","PC","Telefono"],
+    desc:"Auto a razzo e un pallone gigante: salti, turbo e gol al volo in partite da 1 contro 1 fino a 3 contro 3, con i bot a riempire i posti vuoti.",
+    prossimo:"Nuove auto e nuovi stadi.",
+    etichette:["auto","calcio","fino a 3v3"], anteprima:"giochi/turbogol/" },
   { id:"arena", nome:"Emberfall", colore:"#b6f03c", fase:1, clip:"anteprime/arena.mp4",
     genere:"Roguelite dark fantasy · arena a ondate", motore:"HTML5 Canvas", piattaforme:["PC","Browser"],
     desc:"Sei l'ultimo custode di un bosco invaso dalla nebbia: resisti alle ondate di mostri notte dopo notte e tra una e l'altra potenzi l'eroe.",
@@ -513,6 +518,7 @@ const MONDI = [
 /* NOVITÀ — solo gli annunci importanti (nuovo spirito, nuovo livello, gioco scaricabile...),
    non i singoli lavori di sviluppo. Dal più recente al più vecchio. */
 const DIARIO = [
+  { data:"2026-12-07", mondo:"turbogol", testo:"Nuovo mondo: TURBOGOL, calcio con auto a razzo da giocare nel browser." },
   { data:"2026-12-07", mondo:"arena", testo:"Emberfall si può giocare nel browser." },
   { data:"2026-12-07", mondo:"piccione", testo:"Nuovo mondo: Piccione Panico, da giocare anche sul telefono." },
   { data:"2026-12-07", mondo:"inzan", testo:"Due nuovi mondi aprono i portali: INZAN e Skybone, da provare nel browser." },
@@ -1344,7 +1350,8 @@ function salta(){ if (aTerra && !bloccato){ vy = 7.2; aTerra = false; gesto("Jum
 let videoAvviati = false;
 function avviaVideo(){
   if (videoAvviati || tocco) return;   // sui telefoni ci pensa videoVicino()
-  Promise.all(video.map(v => v.play())).then(() => videoAvviati = true).catch(() => {});
+  // ogni video parte per conto suo: se uno non parte, gli altri non restano fermi
+  video.forEach(v => v.play().then(() => videoAvviati = true).catch(() => {}));
 }
 avviaVideo();
 
@@ -1506,7 +1513,14 @@ addEventListener("resize", ridimensiona); addEventListener("orientationchange", 
 
 /* ---------- ciclo ---------- */
 let visibile = true;
-new IntersectionObserver(([e]) => { visibile = e.isIntersecting; video.forEach(v => visibile && videoAvviati ? v.play().catch(()=>{}) : v.pause()); }).observe(mondo);
+// la sala esce dallo schermo: video in pausa; ci rientra: ripartono (o partono per la prima volta).
+// Prima qui i video venivano messi in pausa all'apertura, prima ancora di partire, e restavano fermi fino a un clic.
+new IntersectionObserver(([e]) => {
+  visibile = e.isIntersecting;
+  if (!visibile) video.forEach(v => v.pause());
+  else if (videoAvviati) video.forEach(v => v.play().catch(()=>{}));
+  else avviaVideo();
+}).observe(mondo);
 const orologio = new THREE.Clock();
 const tmp = new THREE.Vector3(), loc = new THREE.Vector3(), guarda = new THREE.Vector3();
 const accento = C(TEAL);
