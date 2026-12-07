@@ -1,0 +1,3800 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Slime Busters</title>
+  <!-- Matter.js Physics Engine via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+  <!-- Google Fonts for playful cartoon typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Titan+One&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b2838;
+      font-family: 'Fredoka', sans-serif;
+      touch-action: none;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #2c4c6e 0%, #152230 100%);
+    }
+
+    #canvas-container {
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65), 0 0 0 4px #1f1b18;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #6ec6ff;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* HUD Overlay */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3.5px solid #1f1b18;
+      background: linear-gradient(180deg, #ffdf5d 0%, #f59e0b 100%);
+      box-shadow: 0 4px 0 #1f1b18, inset 0 3px 0 rgba(255,255,255,0.6);
+      color: #1f1b18;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      transform: translateY(-2px) scale(1.04);
+      filter: brightness(1.06);
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px) scale(0.96);
+      box-shadow: 0 1px 0 #1f1b18;
+    }
+
+    .hud-pill {
+      background: rgba(25, 22, 20, 0.78);
+      border: 3px solid #1f1b18;
+      border-radius: 999px;
+      padding: 6px 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,255,255,0.15);
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-label {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #ffd54f;
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-family: 'Titan One', cursive;
+      font-size: 22px;
+      color: #ffffff;
+      text-shadow: 0 2px 0 #1f1b18;
+      letter-spacing: 0.5px;
+    }
+
+    #bird-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bird-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2.5px solid #1f1b18;
+      display: inline-block;
+      position: relative;
+      box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25);
+    }
+
+    .bird-badge.cobalt {
+      background: radial-gradient(circle at 35% 30%, #38bdf8, #1d4ed8);
+    }
+
+    .bird-badge.violet {
+      background: radial-gradient(circle at 35% 30%, #f472b6, #9333ea);
+      clip-path: polygon(50% 4%, 4% 94%, 96% 94%);
+      border-radius: 0;
+      border: none;
+    }
+
+    .bird-badge.amber {
+      background: radial-gradient(circle at 35% 30%, #fdba74, #ea580c);
+      width: 29px;
+      height: 29px;
+    }
+
+    .bird-badge.classica, .bird-badge.grappolo, .bird-badge.pesante, .bird-badge.gelo, .bird-badge.fuoco {
+      width: 24px; height: 24px; margin-top: 4px; overflow: visible;
+    }
+    .bird-badge.classica { background: radial-gradient(circle at 35% 30%, #a1a1aa, #27272a); }
+    .bird-badge.grappolo { background: radial-gradient(circle at 35% 30%, #fca5a5, #b91c1c); }
+    .bird-badge.pesante  { background: radial-gradient(circle at 35% 30%, #d4d4d8, #3f3f46); width: 28px; height: 28px; margin-top: 2px; }
+    .bird-badge.gelo     { background: radial-gradient(circle at 35% 30%, #e0f2fe, #0284c7); }
+    .bird-badge.fuoco    { background: radial-gradient(circle at 35% 30%, #fde047, #ea580c); }
+    .bird-badge.classica::after, .bird-badge.grappolo::after, .bird-badge.pesante::after, .bird-badge.gelo::after, .bird-badge.fuoco::after {
+      content: ""; position: absolute; left: 50%; top: -8px; width: 3px; height: 8px; background: #78350f; border-radius: 2px; transform: translateX(-50%) rotate(18deg);
+    }
+
+    /* Ability Hint Toast */
+    #ability-hint {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(31, 27, 24, 0.85);
+      color: #ffeb3b;
+      border: 3px solid #1f1b18;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      z-index: 9;
+      white-space: nowrap;
+    }
+
+    #ability-hint.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    /* Overlays (Title Screen & End Level Modal) */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 24, 34, 0.68);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .overlay-screen.hidden {
+      display: none !important;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      background: linear-gradient(180deg, #fff8e7 0%, #f3e2c1 100%);
+      border: 5px solid #1f1b18;
+      border-radius: 28px;
+      padding: 28px 34px;
+      max-width: 540px;
+      width: 92%;
+      text-align: center;
+      box-shadow: 0 14px 0 #1f1b18, 0 24px 50px rgba(0,0,0,0.65), inset 0 4px 0 #ffffff;
+      position: relative;
+      z-index: 35;
+      pointer-events: auto;
+      animation: popIn 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.82); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .game-title {
+      font-family: 'Titan One', cursive;
+      font-size: clamp(36px, 5vw, 54px);
+      background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 2.5px #1f1b18;
+      filter: drop-shadow(0 5px 0 #1f1b18);
+      line-height: 1.05;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .game-subtitle {
+      font-size: 16px;
+      font-weight: 700;
+      color: #5c4328;
+      margin-bottom: 22px;
+    }
+
+    /* Home Screen Action Stack */
+    .home-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .home-secondary-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    /* Level Grid (10 Levels) */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 16px 0 22px;
+    }
+
+    .lvl-tile {
+      aspect-ratio: 1 / 1.05;
+      border-radius: 16px;
+      border: 3.5px solid #1f1b18;
+      background: linear-gradient(180deg, #ffffff 0%, #e5d2ae 100%);
+      box-shadow: 0 4px 0 #1f1b18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      padding: 4px;
+    }
+
+    .lvl-tile:hover:not(.locked) {
+      transform: translateY(-3px) scale(1.04);
+      filter: brightness(1.05);
+    }
+
+    .lvl-tile.unlocked {
+      background: linear-gradient(180deg, #bae6fd 0%, #38bdf8 100%);
+    }
+
+    .lvl-tile.completed {
+      background: linear-gradient(180deg, #bbf7d0 0%, #4ade80 100%);
+    }
+
+    .lvl-tile.locked {
+      background: #cbbba0;
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .lvl-num {
+      font-family: 'Titan One', cursive;
+      font-size: 22px;
+      color: #1f1b18;
+      line-height: 1.1;
+    }
+
+    .lvl-stars-mini {
+      font-size: 12px;
+      letter-spacing: 1px;
+      margin-top: 2px;
+      color: #f59e0b;
+      text-shadow: 0 1px 0 #1f1b18;
+    }
+
+    /* Settings Rows */
+    .settings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 16px 0 22px;
+      text-align: left;
+    }
+
+    .setting-row {
+      background: #e9d7b6;
+      border: 3px solid #1f1b18;
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      color: #2d1f11;
+      font-size: 16px;
+    }
+
+    .toggle-btn {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 3px solid #1f1b18;
+      font-family: 'Fredoka', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #1f1b18;
+      transition: transform 0.1s ease;
+    }
+
+    .toggle-btn.on {
+      background: #4ade80;
+      color: #1f1b18;
+    }
+
+    .toggle-btn.off {
+      background: #f87171;
+      color: #ffffff;
+    }
+
+    .toggle-btn.danger {
+      background: #fb923c;
+      color: #1f1b18;
+    }
+
+    .big-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 36px;
+      font-family: 'Titan One', cursive;
+      font-size: 25px;
+      color: #ffffff;
+      -webkit-text-stroke: 1.5px #1f1b18;
+      text-shadow: 0 3px 0 #1f1b18;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      border: 4px solid #1f1b18;
+      border-radius: 999px;
+      box-shadow: 0 7px 0 #1f1b18, inset 0 4px 0 rgba(255,255,255,0.55);
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      margin: 4px;
+    }
+
+    .big-btn:hover {
+      transform: translateY(-3px) scale(1.03);
+      filter: brightness(1.07);
+    }
+
+    .big-btn:active {
+      transform: translateY(4px) scale(0.97);
+      box-shadow: 0 2px 0 #1f1b18;
+    }
+
+    .big-btn.secondary {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      font-size: 19px;
+      padding: 11px 22px;
+    }
+
+    .big-btn.info {
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      font-size: 19px;
+      padding: 11px 22px;
+    }
+
+    .controls-legend {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 2px dashed #cbb389;
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      font-size: 13.5px;
+      color: #4a3520;
+      font-weight: 600;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Stars Display */
+    .stars-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .star-slot {
+      width: 64px;
+      height: 64px;
+      transition: transform 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.4);
+    }
+
+    .star-slot.earned {
+      transform: scale(1.15) rotate(-5deg);
+    }
+
+    .star-slot:nth-child(2).earned {
+      transform: scale(1.28) translateY(-8px);
+    }
+
+    .star-slot:nth-child(3).earned {
+      transform: scale(1.15) rotate(5deg);
+    }
+
+    .end-score-box {
+      background: #e8d4ae;
+      border: 3px solid #1f1b18;
+      border-radius: 16px;
+      padding: 12px 20px;
+      margin-bottom: 20px;
+      display: inline-block;
+      min-width: 220px;
+    }
+
+    .end-score-label {
+      font-size: 13px;
+      text-transform: uppercase;
+      color: #6b4c2a;
+      font-weight: 700;
+    }
+
+    .end-score-val {
+      font-family: 'Titan One', cursive;
+      font-size: 34px;
+      color: #1f1b18;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="canvas-container">
+      <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+      <!-- Top Minimal Mobile-Style HUD -->
+      <div id="hud">
+        <div class="hud-group">
+          <button id="btn-home" class="hud-btn" title="Menu Principale" aria-label="Menu Principale">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          </button>
+          <button id="btn-restart" class="hud-btn" title="Riavvia Livello" aria-label="Riavvia Livello">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button id="btn-mute" class="hud-btn" title="Audio On/Off" aria-label="Audio On/Off">
+            <svg id="icon-sound-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg id="icon-sound-off" style="display:none" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          </button>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-pill">
+            <div>
+              <div class="hud-label">Livello</div>
+              <div class="hud-value" id="hud-level">1 / 10</div>
+            </div>
+            <div style="width:2px;height:28px;background:rgba(255,255,255,0.2);"></div>
+            <div>
+              <div class="hud-label">Bombe</div>
+              <div id="bird-icons"></div>
+            </div>
+          </div>
+
+          <div class="hud-pill">
+            <div>
+              <div class="hud-label">Punteggio</div>
+              <div class="hud-value" id="hud-score">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Ability Hint -->
+      <div id="ability-hint">Tocca o clicca in volo per attivare il potere!</div>
+
+      <!-- Clean Home Screen Overlay -->
+      <div id="start-screen" class="overlay-screen">
+        <div class="modal-card">
+          <div class="game-title">SLIME BUSTERS</div>
+          <div class="game-subtitle">Libera i cieli dagli Slime Gelatina!</div>
+
+          <div class="home-actions">
+            <button id="btn-play" class="big-btn" style="min-width: 240px;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="#ffffff" stroke="#1f1b18" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span id="btn-play-label">GIOCA</span>
+            </button>
+
+            <div class="home-secondary-row">
+              <button id="btn-open-levels" class="big-btn info">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                LIVELLI
+              </button>
+              <button id="btn-open-settings" class="big-btn secondary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1b18" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                IMPOSTAZIONI
+              </button>
+            </div>
+          </div>
+
+          <div class="controls-legend">
+            <div class="legend-item">🎯 Trascina la fionda per mirare</div>
+            <div class="legend-item">💥 Tocca in volo per farla esplodere</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Levels Grid Modal (1 - 10) -->
+      <div id="levels-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+          <div class="game-title" style="font-size: 38px;">SELEZIONA LIVELLO</div>
+          <div class="game-subtitle" id="total-stars-label">Stelle raccolte: 0 / 30</div>
+          <div class="level-grid" id="level-grid"></div>
+          <button id="btn-close-levels" class="big-btn secondary">Indietro</button>
+        </div>
+      </div>
+
+      <!-- Settings Modal -->
+      <div id="settings-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+          <div class="game-title" style="font-size: 38px;">IMPOSTAZIONI</div>
+          <div class="game-subtitle">Personalizza la tua esperienza di gioco</div>
+
+          <div class="settings-list">
+            <div class="setting-row">
+              <span>🔊 Effetti Sonori</span>
+              <button id="toggle-sound" class="toggle-btn on">ON</button>
+            </div>
+            <div class="setting-row">
+              <span>🎯 Traiettoria di Mira</span>
+              <button id="toggle-trajectory" class="toggle-btn on">ON</button>
+            </div>
+            <div class="setting-row">
+              <span>🗑️ Progressi Salvati</span>
+              <button id="btn-reset-progress" class="toggle-btn danger">RESETTA</button>
+            </div>
+          </div>
+
+          <button id="btn-close-settings" class="big-btn">Chiudi</button>
+        </div>
+      </div>
+
+      <!-- End of Level Modal -->
+      <div id="end-screen" class="overlay-screen hidden">
+        <div class="modal-card">
+          <div class="game-title" id="end-title" style="font-size:44px;">LIVELLO COMPLETATO!</div>
+          <div class="game-subtitle" id="end-subtitle">Ottimo lavoro!</div>
+
+          <div class="stars-row" id="stars-row">
+            <!-- Stars injected via JS -->
+          </div>
+
+          <div class="end-score-box">
+            <div class="end-score-label">Punteggio Totale</div>
+            <div class="end-score-val" id="end-score">0</div>
+          </div>
+
+          <div>
+            <button id="btn-retry-end" class="big-btn secondary">Riprova</button>
+            <button id="btn-next-level" class="big-btn">Prossimo Livello</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * SLIME BUSTERS - Complete HTML5 Cartoon Physics Game
+     * Built with Matter.js, HTML5 Canvas 2D Procedural Vector Graphics, and Web Audio API.
+     */
+
+    // =========================================================================
+    // 1. PROCEDURAL SOUND ENGINE (Web Audio API - Zero External Files)
+    // =========================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.lastStretchTime = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playStretch(ratio) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        if (now - this.lastStretchTime < 0.09) return;
+        this.lastStretchTime = now;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = 110 + ratio * 140;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.15, now + 0.07);
+
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+
+      playLaunch() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+
+        this.playChirp(false);
+      }
+
+      playChirp(isBoost = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        if (isBoost) {
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(1480, now + 0.16);
+        } else {
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.18);
+        }
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+
+      playAbility(type) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        if (type === 'violet') {
+          // High-speed wind whoosh + sharp chirp
+          this.playChirp(true);
+          const bufferSize = this.ctx.sampleRate * 0.28;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(400, now);
+          filter.frequency.exponentialRampToValueAtTime(2200, now + 0.25);
+          filter.Q.value = 3;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+        } else if (type === 'amber') {
+          // Heavy meteor slam pitch drop
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.35);
+
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.37);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.38);
+        } else {
+          // Cobalt bird shockwave burst
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.32);
+
+          gain.gain.setValueAtTime(0.32, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        }
+      }
+
+      playImpact(material, intensity = 0.5, broken = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = Math.min(0.32, Math.max(0.04, intensity * 0.25));
+
+        if (material === 'glass') {
+          // High crystalline clink / shatter
+          const freqs = broken ? [1850, 2420, 3150, 1420] : [1950, 2600];
+          freqs.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f + Math.random() * 200, now + idx * 0.02);
+            osc.frequency.exponentialRampToValueAtTime(f * 0.7, now + idx * 0.02 + 0.14);
+            gain.gain.setValueAtTime(vol * 0.65, now + idx * 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.02 + 0.15);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.02);
+            osc.stop(now + idx * 0.02 + 0.16);
+          });
+        } else if (material === 'wood') {
+          // Hollow wooden knock / crack
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(broken ? 190 : 145, now);
+          osc.frequency.exponentialRampToValueAtTime(58, now + (broken ? 0.18 : 0.11));
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (broken ? 0.19 : 0.12));
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else {
+          // Heavy stone thud
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(95, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.22);
+          gain.gain.setValueAtTime(vol * 1.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      }
+
+      playSlimePop() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Bubbly gelatin pop
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.09);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.22);
+
+        gain.gain.setValueAtTime(0.26, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      playFanfare(win = true) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = win ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 349.23, 311.13, 261.63];
+
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = win ? 'triangle' : 'sawtooth';
+          const t = now + i * 0.13;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.18, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      }
+    }
+
+    const sfx = new SoundFX();
+
+    // =========================================================================
+    // 2. LEVEL DEFINITIONS (10 Progressive & Balanced Levels)
+    // =========================================================================
+    // Ground top Y is 620. All block Y coordinates are calculated cleanly so
+    // structures rest solidly without initial overlap or jitter.
+    const GROUND_Y = 620;
+    const SLING_POS = { x: 230, y: 492 };
+
+    const LEVELS = [
+      // LEVEL 1: La Torre di Vetro e Legno (Introductory)
+      {
+        name: "1. La Torre di Vetro e Legno",
+        birds: ['classica', 'classica', 'grappolo'],
+        starThresholds: [3500, 6200, 8800],
+        blocks: [
+          { x: 820, y: 560, w: 36, h: 120, mat: 'wood' },
+          { x: 960, y: 560, w: 36, h: 120, mat: 'wood' },
+          { x: 890, y: 488, w: 190, h: 24, mat: 'wood' },
+          { x: 840, y: 431, w: 26, h: 90, mat: 'glass' },
+          { x: 940, y: 431, w: 26, h: 90, mat: 'glass' },
+          { x: 890, y: 375, w: 150, h: 22, mat: 'wood' },
+          { x: 890, y: 342, w: 44, h: 44, mat: 'glass' },
+          { x: 735, y: 585, w: 28, h: 70, mat: 'glass' }
+        ],
+        slimes: [
+          { x: 890, y: 596, r: 23, kind: 'violet' },
+          { x: 890, y: 453, r: 22, kind: 'coral' }
+        ]
+      },
+
+      // LEVEL 2: Il Ponte Sospeso
+      {
+        name: "2. Il Ponte Sospeso",
+        birds: ['classica', 'grappolo', 'fuoco', 'classica'],
+        starThresholds: [5800, 10000, 13500],
+        blocks: [
+          { x: 720, y: 565, w: 40, h: 110, mat: 'stone' },
+          { x: 830, y: 565, w: 40, h: 110, mat: 'stone' },
+          { x: 775, y: 498, w: 160, h: 24, mat: 'wood' },
+          { x: 960, y: 565, w: 40, h: 110, mat: 'stone' },
+          { x: 1070, y: 565, w: 40, h: 110, mat: 'stone' },
+          { x: 1015, y: 498, w: 160, h: 24, mat: 'wood' },
+          { x: 895, y: 498, w: 110, h: 20, mat: 'glass' },
+          { x: 740, y: 446, w: 24, h: 80, mat: 'glass' },
+          { x: 810, y: 446, w: 24, h: 80, mat: 'glass' },
+          { x: 775, y: 396, w: 110, h: 20, mat: 'wood' },
+          { x: 980, y: 446, w: 24, h: 80, mat: 'wood' },
+          { x: 1050, y: 446, w: 24, h: 80, mat: 'wood' },
+          { x: 1015, y: 396, w: 110, h: 20, mat: 'glass' }
+        ],
+        slimes: [
+          { x: 775, y: 596, r: 23, kind: 'violet' },
+          { x: 1015, y: 596, r: 23, kind: 'coral' },
+          { x: 895, y: 465, r: 22, kind: 'violet' }
+        ]
+      },
+
+      // LEVEL 3: Il Bunker di Pietra
+      {
+        name: "3. Il Bunker di Pietra",
+        birds: ['grappolo', 'classica', 'pesante', 'gelo'],
+        starThresholds: [7500, 12500, 16500],
+        blocks: [
+          { x: 690, y: 570, w: 32, h: 100, mat: 'wood' },
+          { x: 690, y: 495, w: 28, h: 50, mat: 'glass' },
+          { x: 780, y: 555, w: 44, h: 130, mat: 'stone' },
+          { x: 925, y: 555, w: 40, h: 130, mat: 'wood' },
+          { x: 1070, y: 555, w: 44, h: 130, mat: 'stone' },
+          { x: 852, y: 477, w: 185, h: 26, mat: 'stone' },
+          { x: 998, y: 477, w: 185, h: 26, mat: 'stone' },
+          { x: 840, y: 424, w: 26, h: 80, mat: 'glass' },
+          { x: 1010, y: 424, w: 26, h: 80, mat: 'glass' },
+          { x: 925, y: 373, w: 220, h: 22, mat: 'wood' }
+        ],
+        slimes: [
+          { x: 852, y: 594, r: 24, kind: 'violet' },
+          { x: 998, y: 594, r: 24, kind: 'coral' },
+          { x: 925, y: 441, r: 23, kind: 'violet' }
+        ]
+      },
+
+      // LEVEL 4: Le Torri Gemelle
+      {
+        name: "4. Le Torri Gemelle",
+        birds: ['classica', 'grappolo', 'fuoco', 'gelo'],
+        starThresholds: [8500, 14000, 18500],
+        blocks: [
+          // Left Tall Tower
+          { x: 730, y: 560, w: 34, h: 120, mat: 'wood' },
+          { x: 830, y: 560, w: 34, h: 120, mat: 'wood' },
+          { x: 780, y: 488, w: 140, h: 24, mat: 'stone' },
+          { x: 745, y: 426, w: 26, h: 100, mat: 'glass' },
+          { x: 815, y: 426, w: 26, h: 100, mat: 'glass' },
+          { x: 780, y: 365, w: 120, h: 22, mat: 'wood' },
+          { x: 780, y: 332, w: 40, h: 44, mat: 'glass' },
+
+          // Right Tall Tower
+          { x: 950, y: 560, w: 34, h: 120, mat: 'wood' },
+          { x: 1050, y: 560, w: 34, h: 120, mat: 'wood' },
+          { x: 1000, y: 488, w: 140, h: 24, mat: 'stone' },
+          { x: 965, y: 426, w: 26, h: 100, mat: 'glass' },
+          { x: 1035, y: 426, w: 26, h: 100, mat: 'glass' },
+          { x: 1000, y: 365, w: 120, h: 22, mat: 'wood' },
+          { x: 1000, y: 332, w: 40, h: 44, mat: 'glass' }
+        ],
+        slimes: [
+          { x: 780, y: 596, r: 23, kind: 'coral' },
+          { x: 780, y: 453, r: 21, kind: 'violet' },
+          { x: 1000, y: 596, r: 23, kind: 'violet' },
+          { x: 1000, y: 453, r: 21, kind: 'coral' }
+        ]
+      },
+
+      // LEVEL 5: La Piramide Cristallina
+      {
+        name: "5. La Piramide Cristallina",
+        birds: ['grappolo', 'fuoco', 'pesante', 'classica'],
+        starThresholds: [9000, 14500, 19000],
+        blocks: [
+          // Base Tier (3 chambers)
+          { x: 710, y: 565, w: 30, h: 110, mat: 'glass' },
+          { x: 820, y: 565, w: 32, h: 110, mat: 'wood' },
+          { x: 940, y: 565, w: 32, h: 110, mat: 'wood' },
+          { x: 1050, y: 565, w: 30, h: 110, mat: 'glass' },
+          { x: 765, y: 499, w: 140, h: 22, mat: 'glass' },
+          { x: 995, y: 499, w: 140, h: 22, mat: 'glass' },
+          { x: 880, y: 499, w: 130, h: 22, mat: 'wood' },
+
+          // Middle Tier (2 chambers)
+          { x: 780, y: 443, w: 28, h: 90, mat: 'glass' },
+          { x: 880, y: 443, w: 28, h: 90, mat: 'glass' },
+          { x: 980, y: 443, w: 28, h: 90, mat: 'glass' },
+          { x: 830, y: 387, w: 130, h: 22, mat: 'glass' },
+          { x: 930, y: 387, w: 130, h: 22, mat: 'glass' },
+
+          // Apex Tier
+          { x: 845, y: 341, w: 24, h: 70, mat: 'glass' },
+          { x: 915, y: 341, w: 24, h: 70, mat: 'glass' },
+          { x: 880, y: 296, w: 105, h: 20, mat: 'wood' }
+        ],
+        slimes: [
+          { x: 765, y: 596, r: 22, kind: 'violet' },
+          { x: 880, y: 596, r: 23, kind: 'coral' },
+          { x: 995, y: 596, r: 22, kind: 'violet' },
+          { x: 880, y: 353, r: 22, kind: 'coral' }
+        ]
+      },
+
+      // LEVEL 6: La Fortezza a Due Piani
+      {
+        name: "6. La Fortezza a Due Piani",
+        birds: ['pesante', 'classica', 'gelo', 'fuoco'],
+        starThresholds: [10000, 16000, 21000],
+        blocks: [
+          // Front Low Wall
+          { x: 680, y: 575, w: 34, h: 90, mat: 'stone' },
+          { x: 680, y: 505, w: 30, h: 50, mat: 'wood' },
+
+          // Ground Floor Wide Hall
+          { x: 770, y: 555, w: 42, h: 130, mat: 'stone' },
+          { x: 910, y: 555, w: 36, h: 130, mat: 'wood' },
+          { x: 1050, y: 555, w: 42, h: 130, mat: 'stone' },
+          { x: 840, y: 478, w: 180, h: 24, mat: 'wood' },
+          { x: 980, y: 478, w: 180, h: 24, mat: 'wood' },
+
+          // Second Floor
+          { x: 800, y: 416, w: 32, h: 100, mat: 'wood' },
+          { x: 910, y: 416, w: 28, h: 100, mat: 'glass' },
+          { x: 1020, y: 416, w: 32, h: 100, mat: 'wood' },
+          { x: 910, y: 354, w: 260, h: 24, mat: 'stone' },
+
+          // Rooftop Watchbox
+          { x: 870, y: 312, w: 24, h: 60, mat: 'glass' },
+          { x: 950, y: 312, w: 24, h: 60, mat: 'glass' },
+          { x: 910, y: 272, w: 110, h: 20, mat: 'wood' }
+        ],
+        slimes: [
+          { x: 840, y: 595, r: 23, kind: 'violet' },
+          { x: 980, y: 595, r: 23, kind: 'coral' },
+          { x: 855, y: 443, r: 22, kind: 'coral' },
+          { x: 965, y: 443, r: 22, kind: 'violet' }
+        ]
+      },
+
+      // LEVEL 7: Il Tempio delle Colonne
+      {
+        name: "7. Il Tempio delle Colonne",
+        birds: ['grappolo', 'pesante', 'classica', 'fuoco', 'gelo'],
+        starThresholds: [11000, 17500, 23000],
+        blocks: [
+          // 4 Tall Temple Columns
+          { x: 720, y: 545, w: 36, h: 150, mat: 'stone' },
+          { x: 835, y: 545, w: 36, h: 150, mat: 'wood' },
+          { x: 955, y: 545, w: 36, h: 150, mat: 'wood' },
+          { x: 1070, y: 545, w: 36, h: 150, mat: 'stone' },
+
+          // Temple Architrave Beams
+          { x: 778, y: 458, w: 155, h: 24, mat: 'stone' },
+          { x: 1012, y: 458, w: 155, h: 24, mat: 'stone' },
+          { x: 895, y: 458, w: 110, h: 22, mat: 'glass' },
+
+          // Upper Pediment
+          { x: 790, y: 406, w: 28, h: 80, mat: 'glass' },
+          { x: 895, y: 406, w: 32, h: 80, mat: 'wood' },
+          { x: 1000, y: 406, w: 28, h: 80, mat: 'glass' },
+          { x: 895, y: 354, w: 260, h: 24, mat: 'wood' },
+          { x: 895, y: 320, w: 50, h: 44, mat: 'glass' }
+        ],
+        slimes: [
+          { x: 778, y: 595, r: 23, kind: 'coral' },
+          { x: 895, y: 595, r: 24, kind: 'violet' },
+          { x: 1012, y: 595, r: 23, kind: 'coral' },
+          { x: 845, y: 423, r: 21, kind: 'violet' },
+          { x: 945, y: 423, r: 21, kind: 'violet' }
+        ]
+      },
+
+      // LEVEL 8: La Cittadella Corazzata
+      {
+        name: "8. La Cittadella Corazzata",
+        birds: ['pesante', 'grappolo', 'gelo', 'classica', 'fuoco'],
+        starThresholds: [12000, 18500, 24500],
+        blocks: [
+          // Heavy Stone Outer Bastion
+          { x: 675, y: 555, w: 42, h: 130, mat: 'stone' },
+          { x: 675, y: 465, w: 36, h: 50, mat: 'stone' },
+
+          // Main Citadel Core
+          { x: 775, y: 555, w: 42, h: 130, mat: 'stone' },
+          { x: 925, y: 555, w: 42, h: 130, mat: 'stone' },
+          { x: 1075, y: 555, w: 42, h: 130, mat: 'stone' },
+          { x: 850, y: 477, w: 190, h: 26, mat: 'stone' },
+          { x: 1000, y: 477, w: 190, h: 26, mat: 'stone' },
+
+          // Mid Glass Gallery
+          { x: 810, y: 424, w: 26, h: 80, mat: 'glass' },
+          { x: 925, y: 424, w: 30, h: 80, mat: 'wood' },
+          { x: 1040, y: 424, w: 26, h: 80, mat: 'glass' },
+          { x: 925, y: 373, w: 270, h: 22, mat: 'wood' },
+
+          // Top Keep
+          { x: 880, y: 327, w: 28, h: 70, mat: 'wood' },
+          { x: 970, y: 327, w: 28, h: 70, mat: 'wood' },
+          { x: 925, y: 281, w: 130, h: 22, mat: 'stone' }
+        ],
+        slimes: [
+          { x: 850, y: 594, r: 24, kind: 'violet' },
+          { x: 1000, y: 594, r: 24, kind: 'coral' },
+          { x: 868, y: 441, r: 22, kind: 'coral' },
+          { x: 982, y: 441, r: 22, kind: 'violet' },
+          { x: 925, y: 336, r: 24, kind: 'king' }
+        ]
+      },
+
+      // LEVEL 9: Il Labirinto di Travi e Massi
+      {
+        name: "9. Il Labirinto di Travi e Massi",
+        birds: ['grappolo', 'pesante', 'fuoco', 'gelo', 'pesante'],
+        starThresholds: [13500, 20000, 26500],
+        blocks: [
+          // Left Wing
+          { x: 670, y: 565, w: 34, h: 110, mat: 'wood' },
+          { x: 770, y: 565, w: 34, h: 110, mat: 'stone' },
+          { x: 720, y: 499, w: 140, h: 22, mat: 'wood' },
+          { x: 720, y: 453, w: 28, h: 70, mat: 'glass' },
+
+          // Center Complex
+          { x: 855, y: 555, w: 38, h: 130, mat: 'stone' },
+          { x: 975, y: 555, w: 38, h: 130, mat: 'stone' },
+          { x: 915, y: 478, w: 165, h: 24, mat: 'stone' },
+          { x: 875, y: 421, w: 26, h: 90, mat: 'glass' },
+          { x: 955, y: 421, w: 26, h: 90, mat: 'glass' },
+          { x: 915, y: 365, w: 130, h: 22, mat: 'wood' },
+          { x: 915, y: 329, w: 46, h: 50, mat: 'stone' },
+
+          // Right Wing
+          { x: 1055, y: 565, w: 34, h: 110, mat: 'stone' },
+          { x: 1155, y: 565, w: 34, h: 110, mat: 'wood' },
+          { x: 1105, y: 499, w: 140, h: 22, mat: 'wood' },
+          { x: 1105, y: 453, w: 28, h: 70, mat: 'glass' }
+        ],
+        slimes: [
+          { x: 720, y: 596, r: 22, kind: 'coral' },
+          { x: 915, y: 594, r: 24, kind: 'violet' },
+          { x: 1105, y: 596, r: 22, kind: 'coral' },
+          { x: 915, y: 443, r: 22, kind: 'violet' },
+          { x: 812, y: 596, r: 21, kind: 'violet' }
+        ]
+      },
+
+      // LEVEL 10: Il Castello Supremo del Re
+      {
+        name: "10. Il Castello Supremo del Re",
+        birds: ['pesante', 'grappolo', 'classica', 'gelo', 'fuoco', 'classica'],
+        starThresholds: [15500, 23000, 30000],
+        blocks: [
+          // Vanguard Glass & Wood Gate
+          { x: 645, y: 570, w: 30, h: 100, mat: 'glass' },
+          { x: 645, y: 495, w: 28, h: 50, mat: 'wood' },
+
+          // Castle Ground Wall (4 Heavy Pillars)
+          { x: 735, y: 550, w: 42, h: 140, mat: 'stone' },
+          { x: 865, y: 550, w: 38, h: 140, mat: 'wood' },
+          { x: 995, y: 550, w: 38, h: 140, mat: 'wood' },
+          { x: 1125, y: 550, w: 42, h: 140, mat: 'stone' },
+
+          // Castle Main Battlements
+          { x: 800, y: 468, w: 175, h: 24, mat: 'stone' },
+          { x: 930, y: 468, w: 155, h: 24, mat: 'wood' },
+          { x: 1060, y: 468, w: 175, h: 24, mat: 'stone' },
+
+          // Second Tier Twin Turrets + Throne Hall
+          { x: 760, y: 411, w: 30, h: 90, mat: 'wood' },
+          { x: 865, y: 411, w: 26, h: 90, mat: 'glass' },
+          { x: 995, y: 411, w: 26, h: 90, mat: 'glass' },
+          { x: 1100, y: 411, w: 30, h: 90, mat: 'wood' },
+
+          { x: 812, y: 355, w: 140, h: 22, mat: 'wood' },
+          { x: 930, y: 355, w: 150, h: 22, mat: 'glass' },
+          { x: 1048, y: 355, w: 140, h: 22, mat: 'wood' },
+
+          // Royal Spire
+          { x: 890, y: 309, w: 26, h: 70, mat: 'glass' },
+          { x: 970, y: 309, w: 26, h: 70, mat: 'glass' },
+          { x: 930, y: 263, w: 120, h: 22, mat: 'stone' }
+        ],
+        slimes: [
+          { x: 800, y: 594, r: 23, kind: 'coral' },
+          { x: 930, y: 594, r: 24, kind: 'violet' },
+          { x: 1060, y: 594, r: 23, kind: 'coral' },
+          { x: 812, y: 433, r: 21, kind: 'violet' },
+          { x: 1048, y: 433, r: 21, kind: 'violet' },
+          { x: 930, y: 318, r: 27, kind: 'king' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. PERSISTENT STORAGE & SETTINGS
+    // =========================================================================
+    const STORAGE_KEY = 'slime_busters_save_v2';
+    let saveData = {
+      unlockedLevel: 0,
+      stars: {}, // { levelIdx: 1..3 }
+      soundOn: true,
+      showTrajectory: true
+    };
+
+    function loadSaveData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          saveData = { ...saveData, ...parsed };
+        }
+      } catch (e) {
+        // Fallback if localStorage is blocked
+      }
+      sfx.muted = !saveData.soundOn;
+      syncSoundUI();
+    }
+
+    function persistSaveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // =========================================================================
+    // 4. GAME ENGINE & MATTER.JS SETUP
+    // =========================================================================
+    const { Engine, World, Bodies, Body, Events, Vector } = Matter;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvas-container');
+
+    const WIDTH = 1280;
+    const HEIGHT = 720;
+
+    let engine;
+    let world;
+
+    // Game State
+    let currentLevelIdx = 0;
+    let score = 0;
+    let gameState = 'menu'; // 'menu', 'aiming', 'flying', 'settling', 'ended'
+
+    // Entities
+    let blocks = [];
+    let slimes = [];
+    let birdQueue = [];
+    let activeBird = null;
+    let usedBirds = [];
+
+    // Slingshot Interaction
+    let isDragging = false;
+    let dragPos = { x: SLING_POS.x, y: SLING_POS.y };
+    const MAX_DRAG = 115;
+    const LAUNCH_POWER = 0.215;
+
+    // Visual Effects
+    let particles = [];
+    let floatingTexts = [];
+    let shockwaves = [];
+    let miniBombs = [];
+    let frameCount = 0;
+
+    // Le cinque bombe: raggio, peso e frase del suggerimento
+    const BOMB_TYPES = {
+      classica: { r: 22, density: 0.0040, hint: '💥 Tocca per FARLA ESPLODERE!' },
+      grappolo: { r: 21, density: 0.0034, hint: '🍇 Tocca per DIVIDERLA in 4 bombette!' },
+      pesante:  { r: 26, density: 0.0050, hint: '⚓ Tocca per farla PIOMBARE giù!' },
+      gelo:     { r: 21, density: 0.0036, hint: '❄️ Tocca per CONGELARE tutto intorno!' },
+      fuoco:    { r: 21, density: 0.0036, hint: '🔥 Tocca per INCENDIARE il legno!' }
+    };
+    let flightTrail = [];
+    let screenShake = 0;
+    let animTime = 0;
+    let settleTimer = 0;
+
+    // Clouds for Parallax Background
+    const clouds = [
+      { x: 140, y: 110, scale: 1.05, speed: 12 },
+      { x: 480, y: 75, scale: 0.8, speed: 8 },
+      { x: 820, y: 130, scale: 1.2, speed: 15 },
+      { x: 1150, y: 90, scale: 0.9, speed: 10 }
+    ];
+
+    // Material Physics & HP Specs
+    const MATERIAL_SPECS = {
+      glass: {
+        density: 0.0012,
+        restitution: 0.15,
+        friction: 0.35,
+        maxHp: 38,
+        score: 250
+      },
+      wood: {
+        density: 0.0022,
+        restitution: 0.1,
+        friction: 0.65,
+        maxHp: 85,
+        score: 400
+      },
+      stone: {
+        density: 0.0045,
+        restitution: 0.05,
+        friction: 0.85,
+        maxHp: 175,
+        score: 650
+      }
+    };
+
+    // =========================================================================
+    // 4. RESPONSIVE SCALING & INPUT MAPPING
+    // =========================================================================
+    function resizeCanvas() {
+      const winW = window.innerWidth;
+      const winH = window.innerHeight;
+      const targetRatio = WIDTH / HEIGHT;
+      const winRatio = winW / winH;
+
+      let finalW, finalH;
+      if (winRatio > targetRatio) {
+        finalH = winH;
+        finalW = finalH * targetRatio;
+      } else {
+        finalW = winW;
+        finalH = finalW / targetRatio;
+      }
+
+      container.style.width = `${Math.floor(finalW)}px`;
+      container.style.height = `${Math.floor(finalH)}px`;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = WIDTH / rect.width;
+      const scaleY = HEIGHT / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    // =========================================================================
+    // 5. LEVEL INITIALIZATION & PHYSICS WORLD
+    // =========================================================================
+    function loadLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[idx];
+
+      // Reset Physics World
+      if (engine) {
+        World.clear(world, false);
+        Engine.clear(engine);
+      }
+
+      engine = Engine.create({
+        gravity: { x: 0, y: 1.0 },
+        positionIterations: 10,
+        velocityIterations: 8
+      });
+      world = engine.world;
+
+      // Reset State
+      blocks = [];
+      slimes = [];
+      usedBirds = [];
+      particles = [];
+      floatingTexts = [];
+      shockwaves = [];
+      miniBombs = [];
+      flightTrail = [];
+      activeBird = null;
+      isDragging = false;
+      settleTimer = 0;
+      score = 0;
+      dragPos = { x: SLING_POS.x, y: SLING_POS.y };
+
+      // Static Ground & World Walls
+      const ground = Bodies.rectangle(WIDTH / 2, GROUND_Y + 50, WIDTH + 400, 100, {
+        isStatic: true,
+        friction: 0.95,
+        restitution: 0.05,
+        label: 'ground'
+      });
+      const leftWall = Bodies.rectangle(-60, HEIGHT / 2, 120, HEIGHT * 2, { isStatic: true, label: 'wall' });
+      const rightWall = Bodies.rectangle(WIDTH + 60, HEIGHT / 2, 120, HEIGHT * 2, { isStatic: true, label: 'wall' });
+      World.add(world, [ground, leftWall, rightWall]);
+
+      // Build Destructible Blocks
+      lvl.blocks.forEach((b, i) => {
+        const spec = MATERIAL_SPECS[b.mat];
+        const body = Bodies.rectangle(b.x, b.y, b.w, b.h, {
+          density: spec.density,
+          restitution: spec.restitution,
+          friction: spec.friction,
+          frictionStatic: 1.2,
+          slop: 0.02,
+          label: 'block'
+        });
+        const blockObj = {
+          id: i,
+          body,
+          w: b.w,
+          h: b.h,
+          mat: b.mat,
+          hp: spec.maxHp,
+          maxHp: spec.maxHp,
+          spawnGrace: 45 // frames of spawn protection so settling doesn't deal damage
+        };
+        body.gameRef = blockObj;
+        blocks.push(blockObj);
+        World.add(world, body);
+      });
+
+      // Build Gelatin Slimes (Replacing green pigs)
+      lvl.slimes.forEach((s, i) => {
+        const maxHp = s.kind === 'king' ? 78 : 42;
+        const body = Bodies.circle(s.x, s.y, s.r, {
+          density: 0.002,
+          restitution: 0.28,
+          friction: 0.6,
+          frictionAir: 0.01,
+          label: 'slime'
+        });
+        const slimeObj = {
+          id: i,
+          body,
+          r: s.r,
+          kind: s.kind || 'violet', // 'violet', 'coral', 'king'
+          hp: maxHp,
+          maxHp,
+          scaredTimer: 0,
+          blinkTimer: Math.random() * 180,
+          wobbleOffset: Math.random() * Math.PI * 2,
+          spawnGrace: 45
+        };
+        body.gameRef = slimeObj;
+        slimes.push(slimeObj);
+        World.add(world, body);
+      });
+
+      // Setup Guardian Queue
+      birdQueue = [...lvl.birds];
+      prepareNextBird();
+      setupCollisions();
+      updateHUD();
+      hideAbilityHint();
+    }
+
+    function prepareNextBird() {
+      if (birdQueue.length === 0) {
+        activeBird = null;
+        return;
+      }
+
+      const type = birdQueue.shift();
+      const spec = BOMB_TYPES[type] || BOMB_TYPES.classica;
+      const radius = spec.r;
+      const density = spec.density;
+
+      const body = Bodies.circle(SLING_POS.x, SLING_POS.y, radius, {
+        isStatic: true,
+        density,
+        restitution: 0.35,
+        friction: 0.5,
+        frictionAir: 0.004,
+        label: 'bird'
+      });
+
+      activeBird = {
+        body,
+        type,
+        r: radius,
+        launched: false,
+        abilityUsed: false,
+        flightTime: 0,
+        blinkTimer: 60
+      };
+      body.gameRef = activeBird;
+      World.add(world, body);
+
+      dragPos = { x: SLING_POS.x, y: SLING_POS.y };
+      gameState = 'aiming';
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 6. COLLISION & DAMAGE SYSTEM
+    // =========================================================================
+    function setupCollisions() {
+      Events.on(engine, 'collisionStart', (event) => {
+        const pairs = event.pairs;
+        for (let i = 0; i < pairs.length; i++) {
+          const { bodyA, bodyB } = pairs[i];
+
+          // Calculate relative impact speed
+          const relVel = Vector.sub(bodyA.velocity, bodyB.velocity);
+          const speed = Vector.magnitude(relVel);
+
+          if (speed > 0.8) { markBombHit(bodyA, bodyB); markBombHit(bodyB, bodyA); }
+
+          if (speed < 1.8) continue; // Ignore gentle resting contacts
+
+          handleBodyHit(bodyA, bodyB, speed);
+          handleBodyHit(bodyB, bodyA, speed);
+        }
+      });
+    }
+
+    function handleBodyHit(targetBody, otherBody, speed) {
+      const ref = targetBody.gameRef;
+      if (!ref || ref.spawnGrace > 0) return;
+
+      // Compute effective mass factor
+      const otherMass = otherBody.isStatic ? 6 : Math.min(10, otherBody.mass);
+      const isBird = otherBody.label === 'bird';
+      const birdRef = isBird ? otherBody.gameRef : null;
+
+      let multiplier = 3.2;
+      if (isBird) {
+        multiplier = 6.8;
+        if (birdRef.type === 'cobalt' && ref.mat === 'wood') multiplier = 9.5;
+        if (birdRef.type === 'violet' && birdRef.abilityUsed) multiplier = 11.5;
+        if (birdRef.type === 'amber' && birdRef.abilityUsed) multiplier = 13.0;
+      }
+
+      let damage = Math.max(0, (speed - 1.6) * multiplier * Math.sqrt(otherMass));
+      if (ref.frozen > 0) damage *= 2.5; // ghiacciato: si rompe molto più facilmente
+      if (damage < 2.5) return;
+
+      if (targetBody.label === 'block') {
+        damageBlock(ref, damage, speed);
+      } else if (targetBody.label === 'slime') {
+        damageSlime(ref, damage * 1.25);
+      }
+    }
+
+    function damageBlock(block, amount, speed) {
+      if (block.hp <= 0) return;
+      block.hp -= amount;
+
+      const broken = block.hp <= 0;
+      sfx.playImpact(block.mat, Math.min(1, speed / 14), broken);
+
+      const pos = block.body.position;
+      if (broken) {
+        World.remove(world, block.body);
+        blocks = blocks.filter(b => b !== block);
+
+        const pts = MATERIAL_SPECS[block.mat].score;
+        addScore(pts, pos.x, pos.y);
+        spawnMaterialDebris(pos.x, pos.y, block.mat, 14);
+        screenShake = Math.max(screenShake, 5);
+      } else {
+        spawnMaterialDebris(pos.x, pos.y, block.mat, 4);
+      }
+    }
+
+    function damageSlime(slime, amount) {
+      if (slime.hp <= 0) return;
+      slime.hp -= amount;
+      slime.scaredTimer = 60;
+
+      const pos = slime.body.position;
+      if (slime.hp <= 0) {
+        World.remove(world, slime.body);
+        slimes = slimes.filter(s => s !== slime);
+
+        sfx.playSlimePop();
+        const pts = slime.kind === 'king' ? 3000 : 1500;
+        addScore(pts, pos.x, pos.y - 15);
+        spawnSlimeBubbles(pos.x, pos.y, slime.kind, 16);
+        screenShake = Math.max(screenShake, 8);
+      }
+    }
+
+    // =========================================================================
+    // 7. SLINGSHOT & IN-FLIGHT ABILITY CONTROLS (Mouse & Touch)
+    // =========================================================================
+    function onPointerDown(clientX, clientY) {
+      sfx.init();
+      if (gameState === 'menu' || gameState === 'ended') return;
+
+      const pt = getCanvasCoords(clientX, clientY);
+
+      // 1. If aiming, check if touching near the slingshot / active bird
+      if (gameState === 'aiming' && activeBird) {
+        const dist = Math.hypot(pt.x - SLING_POS.x, pt.y - SLING_POS.y);
+        if (dist <= 95) {
+          isDragging = true;
+          updateDragPosition(pt.x, pt.y);
+        }
+        return;
+      }
+
+      // 2. If bird is flying, trigger its special ability!
+      if (gameState === 'flying' && activeBird && !activeBird.abilityUsed) {
+        triggerBirdAbility();
+      }
+    }
+
+    function onPointerMove(clientX, clientY) {
+      if (!isDragging || gameState !== 'aiming' || !activeBird) return;
+      const pt = getCanvasCoords(clientX, clientY);
+      updateDragPosition(pt.x, pt.y);
+    }
+
+    function onPointerUp() {
+      if (!isDragging || gameState !== 'aiming' || !activeBird) return;
+      isDragging = false;
+
+      const dx = SLING_POS.x - dragPos.x;
+      const dy = SLING_POS.y - dragPos.y;
+      const pullDist = Math.hypot(dx, dy);
+
+      if (pullDist < 18) {
+        // Cancel shot if pulled too weakly
+        dragPos = { x: SLING_POS.x, y: SLING_POS.y };
+        Body.setPosition(activeBird.body, SLING_POS);
+        return;
+      }
+
+      // Launch the bird!
+      Body.setStatic(activeBird.body, false);
+      Body.setPosition(activeBird.body, dragPos);
+      Body.setVelocity(activeBird.body, {
+        x: dx * LAUNCH_POWER,
+        y: dy * LAUNCH_POWER
+      });
+      Body.setAngularVelocity(activeBird.body, (dx > 0 ? 1 : -1) * 0.06);
+
+      activeBird.launched = true;
+      flightTrail = [];
+      gameState = 'flying';
+      sfx.playLaunch();
+      showAbilityHint(activeBird.type);
+      activeBird.launchFrame = frameCount;
+    }
+
+    function updateDragPosition(px, py) {
+      let dx = px - SLING_POS.x;
+      let dy = py - SLING_POS.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > MAX_DRAG) {
+        dx = (dx / dist) * MAX_DRAG;
+        dy = (dy / dist) * MAX_DRAG;
+      }
+
+      dragPos = { x: SLING_POS.x + dx, y: SLING_POS.y + dy };
+      Body.setPosition(activeBird.body, dragPos);
+      sfx.playStretch(Math.min(1, dist / MAX_DRAG));
+    }
+
+    // =========================================================================
+    // BOMBE: classica, a grappolo, pesante, gelo e fuoco
+    // =========================================================================
+    function playBoom(kind) {
+      if (sfx.muted) return;
+      sfx.init();
+      const ac = sfx.ctx;
+      if (!ac) return;
+      const now = ac.currentTime;
+      const big = kind === 'pesante' ? 1.4 : (kind === 'mini' ? 0.55 : 1);
+      // botto: rumore filtrato che scende
+      const len = ac.sampleRate * 0.6 * big;
+      const buf = ac.createBuffer(1, len, ac.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const f = ac.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(kind === 'gelo' ? 4200 : 2600, now);
+      f.frequency.exponentialRampToValueAtTime(kind === 'gelo' ? 900 : 120, now + 0.5 * big);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.55 * Math.min(1.2, big), now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.6 * big);
+      src.connect(f); f.connect(g); g.connect(ac.destination);
+      src.start(now);
+      // colpo basso
+      const o = ac.createOscillator();
+      const og = ac.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(kind === 'gelo' ? 520 : 150, now);
+      o.frequency.exponentialRampToValueAtTime(kind === 'gelo' ? 180 : 38, now + 0.35 * big);
+      og.gain.setValueAtTime(0.4 * Math.min(1.2, big), now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.4 * big);
+      o.connect(og); og.connect(ac.destination);
+      o.start(now); o.stop(now + 0.45 * big);
+    }
+
+    function spawnBlast(x, y, kind, size) {
+      const palette = {
+        gelo: ['#e0f2fe', '#7dd3fc', '#38bdf8'],
+        fuoco: ['#fde047', '#fb923c', '#ef4444'],
+        pesante: ['#fde68a', '#f59e0b', '#b45309'],
+        mini: ['#fecaca', '#f87171', '#fb923c']
+      }[kind] || ['#fef08a', '#fb923c', '#f97316'];
+      const n = Math.round(26 * size);
+      for (let i = 0; i < n; i++) {
+        const an = Math.random() * Math.PI * 2;
+        const sp = (1.5 + Math.random() * 6.5) * size;
+        particles.push({
+          type: kind === 'gelo' ? (i % 3 ? 'shard' : 'snow') : 'flame',
+          x: x + Math.cos(an) * 8, y: y + Math.sin(an) * 8,
+          vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 1.2,
+          rot: Math.random() * 6, vRot: (Math.random() - 0.5) * 0.3,
+          size: (kind === 'gelo' ? 6 : 16) + Math.random() * 14 * size,
+          color: palette[i % 3], life: 1, decay: 0.022 + Math.random() * 0.02
+        });
+      }
+      for (let i = 0; i < Math.round(12 * size); i++) {
+        const an = Math.random() * Math.PI * 2;
+        particles.push({
+          type: 'smoke', x, y,
+          vx: Math.cos(an) * 2.2 * size, vy: Math.sin(an) * 1.6 * size - 0.6,
+          rot: 0, vRot: 0, size: 12 + Math.random() * 14 * size,
+          color: kind === 'gelo' ? '#e2e8f0' : '#57534e', life: 1, decay: 0.012 + Math.random() * 0.01
+        });
+      }
+      for (let i = 0; i < Math.round(14 * size); i++) {
+        const an = Math.random() * Math.PI * 2;
+        const sp = 6 + Math.random() * 8;
+        particles.push({
+          type: 'spark', x, y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp - 2,
+          rot: an, vRot: 0, size: 4 + Math.random() * 4,
+          color: kind === 'gelo' ? '#ffffff' : '#fef9c3', life: 1, decay: 0.04 + Math.random() * 0.03
+        });
+      }
+      const ring = { gelo: 'rgba(186, 230, 253, 0.95)', fuoco: 'rgba(251, 146, 60, 0.95)' }[kind] || 'rgba(254, 240, 138, 0.95)';
+      shockwaves.push({ x, y, r: 10, maxR: 70 + 90 * size, color: ring, life: 1 });
+      shockwaves.push({ x, y, r: 6, maxR: 40 + 50 * size, color: 'rgba(255,255,255,0.9)', life: 0.8 });
+    }
+
+    // Esplosione: danneggia e spinge tutto ciò che è nel raggio
+    function explode(x, y, R, dmg, push, kind) {
+      spawnBlast(x, y, kind, R / 160);
+      playBoom(kind);
+      screenShake = Math.max(screenShake, Math.min(16, R / 14));
+
+      blocks.slice().forEach(b => {
+        const bp = b.body.position;
+        const reach = R + (b.w + b.h) * 0.25;
+        const dist = Math.hypot(bp.x - x, bp.y - y);
+        if (dist >= reach) return;
+        const f = Math.max(0.2, 1 - dist / reach);
+        const an = Math.atan2(bp.y - y, bp.x - x);
+        const v = b.body.velocity;
+        Body.setVelocity(b.body, { x: v.x + Math.cos(an) * push * f, y: v.y + Math.sin(an) * push * f - 2.2 * f });
+        Body.setAngularVelocity(b.body, b.body.angularVelocity + (Math.random() - 0.5) * 0.12 * f);
+        if (kind === 'gelo') {
+          b.frozen = 420;
+          b.hp = Math.min(b.hp, b.maxHp * 0.35);
+        }
+        if (kind === 'fuoco') b.burning = b.mat === 'wood' ? 230 : 70;
+        b.spawnGrace = 0;
+        damageBlock(b, dmg * f * (b.frozen > 0 && kind !== 'gelo' ? 2.5 : 1), 12);
+      });
+
+      slimes.slice().forEach(sl => {
+        const sp = sl.body.position;
+        const dist = Math.hypot(sp.x - x, sp.y - y);
+        const reach = R + sl.r;
+        if (dist >= reach) return;
+        const f = Math.max(0.25, 1 - dist / reach);
+        const an = Math.atan2(sp.y - y, sp.x - x);
+        const v = sl.body.velocity;
+        Body.setVelocity(sl.body, { x: v.x + Math.cos(an) * push * f, y: v.y + Math.sin(an) * push * f - 2.5 * f });
+        if (kind === 'gelo') sl.frozen = 420;
+        if (kind === 'fuoco') sl.burning = 200;
+        sl.spawnGrace = 0;
+        sl.scaredTimer = 60;
+        damageSlime(sl, dmg * f * 1.1 * (sl.frozen > 0 && kind !== 'gelo' ? 2.5 : 1));
+      });
+    }
+
+    // Parametri dell'esplosione di ogni bomba
+    function detonateActive() {
+      const bomb = activeBird;
+      if (!bomb || bomb.exploded) return;
+      bomb.exploded = true;
+      const pos = { x: bomb.body.position.x, y: bomb.body.position.y };
+      World.remove(world, bomb.body);
+      hideAbilityHint();
+      activeBird = null;
+      gameState = 'settling';
+      settleTimer = 95;
+
+      if (bomb.type === 'pesante') {
+        if (bomb.abilityUsed) explode(pos.x, pos.y, 200, 155, 15, 'pesante');
+        else explode(pos.x, pos.y, 150, 80, 11, 'pesante');
+      } else if (bomb.type === 'gelo') {
+        explode(pos.x, pos.y, 195, 22, 6, 'gelo');
+      } else if (bomb.type === 'fuoco') {
+        explode(pos.x, pos.y, 155, 36, 8, 'fuoco');
+      } else if (bomb.type === 'grappolo') {
+        explode(pos.x, pos.y, 115, 55, 9, 'classica');
+      } else {
+        explode(pos.x, pos.y, 165, 80, 12, 'classica');
+      }
+    }
+
+    function splitCluster() {
+      const bomb = activeBird;
+      const pos = { x: bomb.body.position.x, y: bomb.body.position.y };
+      const vel = bomb.body.velocity;
+      bomb.exploded = true;
+      World.remove(world, bomb.body);
+      hideAbilityHint();
+      activeBird = null;
+      gameState = 'settling';
+      settleTimer = 95;
+      playBoom('mini');
+      shockwaves.push({ x: pos.x, y: pos.y, r: 8, maxR: 70, color: 'rgba(248, 113, 113, 0.9)', life: 1 });
+      const spread = [-0.42, -0.14, 0.14, 0.42];
+      const sp = Math.max(9, Math.hypot(vel.x, vel.y));
+      const base = Math.atan2(vel.y, vel.x);
+      spread.forEach(off => {
+        const body = Bodies.circle(pos.x, pos.y, 11, {
+          density: 0.004, restitution: 0.3, friction: 0.5, frictionAir: 0.003,
+          label: 'mini', collisionFilter: { group: -7 }
+        });
+        Body.setVelocity(body, { x: Math.cos(base + off) * sp, y: Math.sin(base + off) * sp });
+        const m = { body, life: 200, hit: false, age: 0 };
+        body.gameRef = m;
+        World.add(world, body);
+        miniBombs.push(m);
+      });
+    }
+
+    function triggerBirdAbility() {
+      if (!activeBird || activeBird.abilityUsed || activeBird.exploded) return;
+      activeBird.abilityUsed = true;
+      const type = activeBird.type;
+
+      if (type === 'grappolo') {
+        splitCluster();
+      } else if (type === 'pesante') {
+        // piomba giù pesantissima ed esplode quando tocca
+        const vel = activeBird.body.velocity;
+        Body.setDensity(activeBird.body, 0.016);
+        Body.setVelocity(activeBird.body, { x: vel.x * 0.45, y: Math.max(22, vel.y + 18) });
+        sfx.playAbility('amber');
+        screenShake = Math.max(screenShake, 4);
+        abilityHint.textContent = '⚓ GIÙ!';
+      } else {
+        detonateActive();
+      }
+    }
+
+    // Chiamata dalle collisioni: la bomba (o una bombetta) ha toccato qualcosa
+    function markBombHit(body, other) {
+      const ref = body.gameRef;
+      if (!ref) return;
+      if (body.label === 'bird' && ref.launched && !ref.exploded) {
+        if (frameCount - (ref.launchFrame || 0) > 4) ref.impacted = true;
+      } else if (body.label === 'mini' && other.label !== 'mini' && ref.age > 6) {
+        ref.hit = true;
+      }
+    }
+
+    function fuseTip(body, r) {
+      const a = body.angle;
+      const lx = r * 0.42, ly = -r * 1.42;
+      return { x: body.position.x + lx * Math.cos(a) - ly * Math.sin(a), y: body.position.y + lx * Math.sin(a) + ly * Math.cos(a) };
+    }
+
+    function updateBombs() {
+      // bomba in volo: miccia accesa, esplode all'urto
+      if (activeBird && activeBird.launched && !activeBird.exploded) {
+        const b = activeBird;
+        if (frameCount % 2 === 0) {
+          const t = fuseTip(b.body, b.r);
+          particles.push({ type: 'spark', x: t.x, y: t.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2.5, rot: Math.random() * 6, vRot: 0, size: 3 + Math.random() * 2, color: Math.random() < 0.5 ? '#fde047' : '#fb923c', life: 1, decay: 0.08 });
+        }
+        const speed = Vector.magnitude(b.body.velocity);
+        if (b.impacted) {
+          if (b.type === 'pesante') detonateActive();
+          else {
+            if (b.fuse === undefined) b.fuse = b.type === 'classica' ? 22 : 14;
+            if (--b.fuse <= 0) detonateActive();
+          }
+        } else if (b.flightTime > 40 && speed < 0.6) {
+          detonateActive();
+        }
+      }
+
+      // bombette del grappolo
+      for (let i = miniBombs.length - 1; i >= 0; i--) {
+        const m = miniBombs[i];
+        m.age++;
+        m.life--;
+        const p = m.body.position;
+        if (m.age % 3 === 0) particles.push({ type: 'spark', x: p.x, y: p.y - 10, vx: (Math.random() - 0.5) * 2, vy: -1, rot: 0, vRot: 0, size: 2.5, color: '#fde047', life: 1, decay: 0.1 });
+        const out = p.x > WIDTH + 60 || p.x < -60 || p.y > HEIGHT + 60;
+        if (m.hit || m.life <= 0 || out) {
+          World.remove(world, m.body);
+          miniBombs.splice(i, 1);
+          if (!out) explode(p.x, p.y, 88, 48, 8, 'mini');
+        }
+      }
+
+      // stati: ghiaccio e fuoco
+      blocks.slice().forEach(b => {
+        if (b.frozen > 0) b.frozen--;
+        if (b.burning > 0) {
+          b.burning--;
+          b.hp -= b.mat === 'wood' ? 0.42 : 0.12;
+          if (frameCount % 3 === 0) {
+            const p = b.body.position;
+            particles.push({ type: 'flame', x: p.x + (Math.random() - 0.5) * b.w * 0.8, y: p.y + (Math.random() - 0.5) * b.h * 0.8, vx: (Math.random() - 0.5) * 0.8, vy: -1.2 - Math.random(), rot: 0, vRot: 0, size: 9 + Math.random() * 9, color: Math.random() < 0.5 ? '#fb923c' : '#facc15', life: 1, decay: 0.035 });
+          }
+          // il fuoco passa al legno vicino
+          if (b.mat === 'wood' && b.burning % 25 === 0) {
+            blocks.forEach(o => {
+              if (o === b || o.mat !== 'wood' || o.burning > 0) return;
+              const d = Math.hypot(o.body.position.x - b.body.position.x, o.body.position.y - b.body.position.y);
+              if (d < (o.w + o.h + b.w + b.h) * 0.3 && Math.random() < 0.55) o.burning = 200;
+            });
+          }
+          if (b.hp <= 0) { b.hp = 0.5; damageBlock(b, 1, 3); }
+        }
+      });
+      slimes.slice().forEach(sl => {
+        if (sl.frozen > 0) sl.frozen--;
+        if (sl.burning > 0) {
+          sl.burning--;
+          sl.hp -= 0.16;
+          sl.scaredTimer = 10;
+          if (frameCount % 4 === 0) {
+            const p = sl.body.position;
+            particles.push({ type: 'flame', x: p.x + (Math.random() - 0.5) * sl.r, y: p.y - sl.r * 0.4, vx: 0, vy: -1.4, rot: 0, vRot: 0, size: 8 + Math.random() * 6, color: '#fb923c', life: 1, decay: 0.04 });
+          }
+          if (sl.hp <= 0) { sl.hp = 0.5; damageSlime(sl, 1); }
+        }
+      });
+    }
+
+    function drawStatusFx() {
+      blocks.forEach(b => {
+        if (!(b.frozen > 0) && !(b.burning > 0)) return;
+        const vs = b.body.vertices;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(vs[0].x, vs[0].y);
+        for (let i = 1; i < vs.length; i++) ctx.lineTo(vs[i].x, vs[i].y);
+        ctx.closePath();
+        if (b.frozen > 0) {
+          ctx.globalAlpha = Math.min(1, b.frozen / 60);
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.6)';
+          ctx.fill();
+          ctx.strokeStyle = '#f0f9ff';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        } else {
+          ctx.globalAlpha = 0.35 + 0.15 * Math.sin(animTime * 18 + b.id);
+          ctx.fillStyle = '#ea580c';
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+      slimes.forEach(sl => {
+        if (!(sl.frozen > 0)) return;
+        const p = sl.body.position;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, sl.frozen / 60);
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.strokeStyle = '#f0f9ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(p.x - sl.r * 1.15, p.y - sl.r * 1.25, sl.r * 2.3, sl.r * 2.3, 8) : ctx.rect(p.x - sl.r * 1.15, p.y - sl.r * 1.25, sl.r * 2.3, sl.r * 2.3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function drawMiniBomb(m) {
+      const p = m.body.position;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(m.body.angle);
+      drawBombVector('mini', 11, true, false);
+      ctx.restore();
+    }
+
+    // Disegno cartoon delle bombe (centrato in 0,0)
+    function drawBombVector(type, r, lit, powered) {
+      const C = {
+        classica: ['#a1a1aa', '#3f3f46', '#18181b'],
+        grappolo: ['#fca5a5', '#dc2626', '#7f1d1d'],
+        pesante:  ['#d4d4d8', '#52525b', '#18181b'],
+        gelo:     ['#f0f9ff', '#38bdf8', '#075985'],
+        fuoco:    ['#fef08a', '#f97316', '#9a3412'],
+        mini:     ['#fecaca', '#ef4444', '#7f1d1d']
+      }[type] || ['#a1a1aa', '#3f3f46', '#18181b'];
+
+      // aura della bomba pesante in picchiata
+      if (powered && type === 'pesante') {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // grappolo: bombette attaccate dietro
+      if (type === 'grappolo') {
+        [[-r * 0.72, r * 0.45], [r * 0.7, r * 0.5], [-r * 0.1, r * 0.85]].forEach(([bx, by]) => {
+          const gg = ctx.createRadialGradient(bx - 3, by - 3, 1, bx, by, r * 0.5);
+          gg.addColorStop(0, C[0]); gg.addColorStop(0.6, C[1]); gg.addColorStop(1, C[2]);
+          ctx.fillStyle = gg;
+          ctx.strokeStyle = '#1f1b18';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(bx, by, r * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
+      // miccia
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = Math.max(2.5, r * 0.15);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.95);
+      ctx.quadraticCurveTo(r * 0.05, -r * 1.4, r * 0.42, -r * 1.42);
+      ctx.stroke();
+      // tappo
+      ctx.fillStyle = '#52525b';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.rect(-r * 0.3, -r * 1.12, r * 0.6, r * 0.3);
+      ctx.fill();
+      ctx.stroke();
+      // scintilla
+      if (lit) {
+        const fl = 0.75 + 0.25 * Math.sin(animTime * 40);
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const an = k * Math.PI / 5;
+          const rr = (k % 2 ? r * 0.16 : r * 0.38) * fl;
+          ctx.lineTo(r * 0.42 + Math.cos(an) * rr, -r * 1.42 + Math.sin(an) * rr);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(r * 0.42, -r * 1.42, r * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // corpo
+      const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, 2, 0, 0, r);
+      g.addColorStop(0, C[0]);
+      g.addColorStop(0.55, C[1]);
+      g.addColorStop(1, C[2]);
+      ctx.fillStyle = g;
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = r > 15 ? 4 : 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // segni del tipo
+      if (type === 'pesante') {
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = '#71717a';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.28, r * 0.97, r * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#d4d4d8';
+        [-0.6, -0.2, 0.2, 0.6].forEach(k => { ctx.beginPath(); ctx.arc(r * k, r * 0.28, 2.2, 0, Math.PI * 2); ctx.fill(); });
+      } else if (type === 'gelo') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const an = k * Math.PI / 3 + Math.PI / 2;
+          ctx.moveTo(Math.cos(an) * r * 0.42, r * 0.38 + Math.sin(an) * r * 0.42);
+          ctx.lineTo(-Math.cos(an) * r * 0.42, r * 0.38 - Math.sin(an) * r * 0.42);
+        }
+        ctx.stroke();
+      } else if (type === 'fuoco') {
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.05);
+        ctx.quadraticCurveTo(r * 0.45, r * 0.4, r * 0.18, r * 0.75);
+        ctx.quadraticCurveTo(0, r * 0.85, -r * 0.18, r * 0.75);
+        ctx.quadraticCurveTo(-r * 0.45, r * 0.4, 0, r * 0.05);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // riflesso
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.4, -r * 0.42, r * 0.28, r * 0.15, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // occhi arrabbiati (non sulle bombette)
+      if (type !== 'mini') {
+        const ey = -r * 0.12;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(-r * 0.3, ey, r * 0.22, 0, Math.PI * 2);
+        ctx.arc(r * 0.3, ey, r * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1f1b18';
+        ctx.beginPath();
+        ctx.arc(-r * 0.24, ey + 1, r * 0.1, 0, Math.PI * 2);
+        ctx.arc(r * 0.36, ey + 1, r * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, ey - r * 0.36);
+        ctx.lineTo(-r * 0.1, ey - r * 0.2);
+        ctx.moveTo(r * 0.55, ey - r * 0.36);
+        ctx.lineTo(r * 0.1, ey - r * 0.2);
+        ctx.stroke();
+      }
+    }
+
+    // Mouse Events
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0) onPointerDown(e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => onPointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => onPointerUp());
+
+    // Touch Events
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (e.touches.length > 0) {
+        onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (isDragging) e.preventDefault();
+      if (e.touches.length > 0) {
+        onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => onPointerUp());
+
+    // =========================================================================
+    // 8. PARTICLE SYSTEM & FLOATING SCORE POPUPS
+    // =========================================================================
+    function addScore(points, x, y) {
+      score += points;
+      updateHUD();
+      floatingTexts.push({
+        text: `+${points}`,
+        x,
+        y,
+        vy: -1.6,
+        life: 1.0,
+        color: points >= 1500 ? '#76ff03' : '#ffeb3b'
+      });
+    }
+
+    function spawnMaterialDebris(x, y, mat, count) {
+      const palette = {
+        glass: ['#b3e5fc', '#e1f5fe', '#4fc3f7', '#ffffff'],
+        wood: ['#a16227', '#c6823b', '#784415', '#deb887'],
+        stone: ['#9e9e9e', '#757575', '#bdbdbd', '#616161']
+      }[mat];
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+        particles.push({
+          type: mat === 'wood' ? 'splinter' : (mat === 'glass' ? 'shard' : 'dust'),
+          x: x + (Math.random() - 0.5) * 20,
+          y: y + (Math.random() - 0.5) * 20,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.3,
+          size: 5 + Math.random() * 8,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          life: 1.0,
+          decay: 0.018 + Math.random() * 0.015
+        });
+      }
+    }
+
+    function spawnSlimeBubbles(x, y, kind, count) {
+      const palette = kind === 'coral'
+        ? ['#f472b6', '#fbcfe8', '#ec4899', '#ffffff']
+        : kind === 'king'
+          ? ['#60a5fa', '#bfdbfe', '#3b82f6', '#ffffff']
+          : ['#a3e635', '#d9f99d', '#84cc16', '#ffffff'];
+
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.2 + Math.random() * 4.2;
+        particles.push({
+          type: 'bubble',
+          x: x + (Math.random() - 0.5) * 18,
+          y: y + (Math.random() - 0.5) * 18,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          rot: 0,
+          vRot: 0,
+          size: 8 + Math.random() * 12,
+          color: palette[i % palette.length],
+          life: 1.0,
+          decay: 0.02 + Math.random() * 0.012
+        });
+      }
+    }
+
+    function spawnFeathers(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 5.5;
+        particles.push({
+          type: 'feather',
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          size: 8 + Math.random() * 6,
+          color,
+          life: 1.0,
+          decay: 0.016 + Math.random() * 0.01
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9. GAME LOOP & PROGRESSION LOGIC
+    // =========================================================================
+    function update(dt) {
+      animTime += dt;
+
+      // Drift Parallax Clouds
+      clouds.forEach(c => {
+        c.x += c.speed * dt;
+        if (c.x > WIDTH + 160) c.x = -160;
+      });
+
+      if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - 0.55);
+      }
+
+      // Step Physics Engine
+      if (gameState !== 'menu') {
+        Engine.update(engine, 1000 / 60);
+      }
+
+      // Decrement spawn grace counters
+      blocks.forEach(b => { if (b.spawnGrace > 0) b.spawnGrace--; });
+      slimes.forEach(s => {
+        if (s.spawnGrace > 0) s.spawnGrace--;
+        if (s.scaredTimer > 0) s.scaredTimer--;
+        s.blinkTimer--;
+        if (s.blinkTimer <= -8) s.blinkTimer = 140 + Math.random() * 140;
+
+        if (activeBird && activeBird.launched) {
+          const d = Math.hypot(s.body.position.x - activeBird.body.position.x, s.body.position.y - activeBird.body.position.y);
+          if (d < 170) s.scaredTimer = 25;
+        }
+      });
+
+      frameCount++;
+      updateBombs();
+
+      // Active Bird Flight Tracking
+      if (activeBird && activeBird.launched) {
+        activeBird.flightTime++;
+        const pos = activeBird.body.position;
+        const speed = Vector.magnitude(activeBird.body.velocity);
+
+        if (activeBird.flightTime % 2 === 0 && speed > 1.5) {
+          let trailColor = 'rgba(255,255,255,0.75)';
+          if (activeBird.abilityUsed) {
+            if (activeBird.type === 'violet') trailColor = '#f0abfc';
+            else if (activeBird.type === 'amber') trailColor = '#fdba74';
+            else trailColor = '#7dd3fc';
+          }
+          flightTrail.push({
+            x: pos.x,
+            y: pos.y,
+            r: activeBird.abilityUsed ? 6.5 : 4,
+            color: trailColor
+          });
+          if (flightTrail.length > 42) flightTrail.shift();
+        }
+
+        const outOfBounds = pos.x > WIDTH + 80 || pos.x < -80 || pos.y > HEIGHT + 80;
+        if (outOfBounds || (speed < 0.35 && activeBird.flightTime > 65) || activeBird.flightTime > 360) {
+          hideAbilityHint();
+          usedBirds.push(activeBird);
+          if (usedBirds.length > 3) {
+            const old = usedBirds.shift();
+            World.remove(world, old.body);
+          }
+          activeBird = null;
+          gameState = 'settling';
+          settleTimer = 75;
+        }
+      }
+
+      // Settling State -> Check Win/Loss or Load Next Bird
+      if (gameState === 'settling') {
+        settleTimer--;
+        let maxEntitySpeed = 0;
+        blocks.forEach(b => maxEntitySpeed = Math.max(maxEntitySpeed, Vector.magnitude(b.body.velocity)));
+        slimes.forEach(s => maxEntitySpeed = Math.max(maxEntitySpeed, Vector.magnitude(s.body.velocity)));
+
+        if (slimes.length === 0) {
+          finishLevel(true);
+        } else if (settleTimer <= 0 && maxEntitySpeed < 0.6 && miniBombs.length === 0 && !blocks.some(b => b.burning > 0)) {
+          if (birdQueue.length > 0) {
+            prepareNextBird();
+          } else {
+            finishLevel(false);
+          }
+        }
+      } else if (gameState === 'flying' && slimes.length === 0) {
+        if (!activeBird || Vector.magnitude(activeBird.body.velocity) < 2.5) {
+          hideAbilityHint();
+          finishLevel(true);
+        }
+      }
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        if (pt.type === 'flame' || pt.type === 'smoke') { pt.vy -= 0.06; pt.vx *= 0.96; pt.size *= pt.type === 'smoke' ? 1.025 : 0.97; }
+        else if (pt.type === 'spark') pt.vy += 0.12;
+        else if (pt.type !== 'bubble') pt.vy += 0.25;
+        else pt.vy -= 0.06; // bubbles float gently upward
+        pt.rot += pt.vRot;
+        pt.life -= pt.decay;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // Update Shockwaves
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * 0.22;
+        sw.life -= 0.055;
+        if (sw.life <= 0) shockwaves.splice(i, 1);
+      }
+
+      // Update Floating Texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy;
+        ft.life -= 0.018;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    function finishLevel(won) {
+      if (gameState === 'ended') return;
+      gameState = 'ended';
+      hideAbilityHint();
+
+      if (won) {
+        const remainingCount = birdQueue.length + (activeBird && !activeBird.launched ? 1 : 0);
+        if (remainingCount > 0) {
+          const bonus = remainingCount * 2000;
+          score += bonus;
+          updateHUD();
+        }
+
+        // Calculate stars and save progression
+        const thresholds = LEVELS[currentLevelIdx].starThresholds;
+        let starsEarned = 1;
+        if (score >= thresholds[1]) starsEarned = 2;
+        if (score >= thresholds[2]) starsEarned = 3;
+
+        const prevStars = saveData.stars[currentLevelIdx] || 0;
+        if (starsEarned > prevStars) {
+          saveData.stars[currentLevelIdx] = starsEarned;
+        }
+        if (currentLevelIdx + 1 < LEVELS.length && currentLevelIdx + 1 > saveData.unlockedLevel) {
+          saveData.unlockedLevel = currentLevelIdx + 1;
+        }
+        persistSaveData();
+      }
+
+      sfx.playFanfare(won);
+      showEndModal(won);
+    }
+
+    // =========================================================================
+    // 10. CARTOON VECTOR RENDERING (Canvas 2D)
+    // =========================================================================
+    function render() {
+      ctx.save();
+
+      if (screenShake > 0) {
+        const sx = (Math.random() - 0.5) * screenShake * 1.8;
+        const sy = (Math.random() - 0.5) * screenShake * 1.8;
+        ctx.translate(sx, sy);
+      }
+
+      // 1. Multi-layer Parallax Cartoon Background
+      drawBackground();
+
+      // 2. Trajectory Prediction Dotted Arc (when aiming & enabled in settings)
+      if (gameState === 'aiming' && isDragging && activeBird && saveData.showTrajectory) {
+        drawTrajectoryArc();
+      }
+
+      // 3. Slingshot Back Fork & Back Rubber Band
+      drawSlingshotBack();
+
+      // 4. Bird Queue Waiting near Slingshot
+      drawWaitingBirds();
+
+      // 5. Used Birds & Active Bird
+      usedBirds.forEach(b => drawBird(b));
+      miniBombs.forEach(m => drawMiniBomb(m));
+      drawFlightTrail();
+      if (activeBird) {
+        drawBird(activeBird);
+      }
+
+      // 6. Slingshot Front Fork & Front Rubber Band
+      drawSlingshotFront();
+
+      // 7. Destructible Blocks
+      blocks.forEach(b => drawBlock(b));
+
+      // 8. Cartoon Gelatin Slimes
+      slimes.forEach(s => drawSlime(s));
+      drawStatusFx();
+
+      // 9. Foreground Grass Turf Lip
+      drawForegroundGrass();
+
+      // 10. Shockwaves, Particles & Floating Score Text
+      drawShockwaves();
+      drawParticles();
+      drawFloatingTexts();
+
+      ctx.restore();
+    }
+
+    function drawBackground() {
+      // Vibrant Blue Sky Gradient
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+      skyGrad.addColorStop(0, '#38bdf8');
+      skyGrad.addColorStop(0.55, '#7dd3fc');
+      skyGrad.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, WIDTH, GROUND_Y);
+
+      // Warm Cartoon Sun with soft halo
+      ctx.save();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.35)';
+      ctx.beginPath();
+      ctx.arc(1120, 115, 78, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(1120, 115, 48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Fluffy Drifting Cartoon Clouds
+      clouds.forEach(c => drawCloud(c.x, c.y, c.scale));
+
+      // Distant Blue-Green Rolling Hills (Parallax Layer 1)
+      ctx.fillStyle = '#5bb88a';
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(0, 480);
+      ctx.quadraticCurveTo(220, 390, 460, 470);
+      ctx.quadraticCurveTo(720, 540, 960, 440);
+      ctx.quadraticCurveTo(1140, 380, WIDTH, 450);
+      ctx.lineTo(WIDTH, GROUND_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Mid-ground Lush Green Hills (Parallax Layer 2)
+      ctx.fillStyle = '#3da35d';
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y);
+      ctx.lineTo(0, 535);
+      ctx.quadraticCurveTo(180, 485, 390, 545);
+      ctx.quadraticCurveTo(640, 600, 880, 520);
+      ctx.quadraticCurveTo(1100, 465, WIDTH, 530);
+      ctx.lineTo(WIDTH, GROUND_Y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cartoon Bushes along the horizon
+      drawBush(110, GROUND_Y, 55);
+      drawBush(430, GROUND_Y, 45);
+      drawBush(610, GROUND_Y, 50);
+      drawBush(1190, GROUND_Y, 60);
+
+      // Rich Earth Soil Ground Base
+      const soilGrad = ctx.createLinearGradient(0, GROUND_Y, 0, HEIGHT);
+      soilGrad.addColorStop(0, '#8d5524');
+      soilGrad.addColorStop(0.35, '#6b3e19');
+      soilGrad.addColorStop(1, '#47270e');
+      ctx.fillStyle = soilGrad;
+      ctx.fillRect(0, GROUND_Y, WIDTH, HEIGHT - GROUND_Y);
+
+      // Procedural Pebbles & Soil Texture
+      ctx.fillStyle = 'rgba(45, 22, 6, 0.35)';
+      for (let x = 35; x < WIDTH; x += 85) {
+        ctx.beginPath();
+        ctx.ellipse(x, GROUND_Y + 42 + (x % 3) * 14, 16, 9, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(x + 40, GROUND_Y + 72 - (x % 2) * 12, 11, 6, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawCloud(x, y, s) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+
+      // Soft bottom shadow
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(-32, 10, 26, 0, Math.PI * 2);
+      ctx.arc(0, 12, 32, 0, Math.PI * 2);
+      ctx.arc(34, 10, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Main white fluffy puffs
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-34, 4, 26, 0, Math.PI * 2);
+      ctx.arc(-8, -10, 32, 0, Math.PI * 2);
+      ctx.arc(24, -4, 28, 0, Math.PI * 2);
+      ctx.arc(44, 6, 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawBush(x, y, r) {
+      ctx.save();
+      ctx.fillStyle = '#2d8a4e';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x - r * 0.55, y - r * 0.25, r * 0.55, Math.PI, 0);
+      ctx.arc(x, y - r * 0.45, r * 0.68, Math.PI, 0);
+      ctx.arc(x + r * 0.55, y - r * 0.25, r * 0.55, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawForegroundGrass() {
+      // Thick vibrant grass strip along GROUND_Y
+      ctx.save();
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, GROUND_Y - 6, WIDTH, 14);
+
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(0, GROUND_Y + 6, WIDTH, 10);
+
+      // Dark cartoon outline along top of ground
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, GROUND_Y - 5);
+      ctx.lineTo(WIDTH, GROUND_Y - 5);
+      ctx.stroke();
+
+      // Small grass tufts
+      ctx.fillStyle = '#4ade80';
+      for (let gx = 18; gx < WIDTH; gx += 46) {
+        ctx.beginPath();
+        ctx.moveTo(gx, GROUND_Y - 5);
+        ctx.lineTo(gx + 5, GROUND_Y - 15);
+        ctx.lineTo(gx + 10, GROUND_Y - 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 11. SLINGSHOT & TRAJECTORY RENDERING
+    // =========================================================================
+    const FORK_BACK = { x: SLING_POS.x + 15, y: SLING_POS.y - 4 };
+    const FORK_FRONT = { x: SLING_POS.x - 16, y: SLING_POS.y + 2 };
+
+    function drawSlingshotBack() {
+      ctx.save();
+      ctx.strokeStyle = '#4a2511';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(SLING_POS.x + 2, SLING_POS.y + 42);
+      ctx.quadraticCurveTo(SLING_POS.x + 14, SLING_POS.y + 18, FORK_BACK.x, FORK_BACK.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(FORK_BACK.x, FORK_BACK.y, 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (gameState === 'aiming' && activeBird && !activeBird.launched) {
+        const bPos = activeBird.body.position;
+        ctx.strokeStyle = '#2d1606';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.moveTo(FORK_BACK.x, FORK_BACK.y);
+        ctx.lineTo(bPos.x - 6, bPos.y + 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawSlingshotFront() {
+      ctx.save();
+      if (gameState === 'aiming' && activeBird && !activeBird.launched) {
+        const bPos = activeBird.body.position;
+        ctx.strokeStyle = '#5c2d0c';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(FORK_FRONT.x, FORK_FRONT.y);
+        ctx.lineTo(bPos.x - 8, bPos.y + 3);
+        ctx.stroke();
+
+        ctx.fillStyle = '#3e1f0a';
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(bPos.x - 10, bPos.y + 2, 7, 12, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      const woodGrad = ctx.createLinearGradient(SLING_POS.x - 20, SLING_POS.y, SLING_POS.x + 15, GROUND_Y);
+      woodGrad.addColorStop(0, '#9c5a2b');
+      woodGrad.addColorStop(0.5, '#7c431b');
+      woodGrad.addColorStop(1, '#52290e');
+
+      ctx.fillStyle = woodGrad;
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(SLING_POS.x - 10, GROUND_Y + 4);
+      ctx.lineTo(SLING_POS.x - 8, SLING_POS.y + 42);
+      ctx.quadraticCurveTo(SLING_POS.x - 22, SLING_POS.y + 18, FORK_FRONT.x - 7, FORK_FRONT.y);
+      ctx.arc(FORK_FRONT.x, FORK_FRONT.y, 7, Math.PI, 0, false);
+      ctx.quadraticCurveTo(SLING_POS.x - 4, SLING_POS.y + 18, SLING_POS.x + 8, SLING_POS.y + 38);
+      ctx.lineTo(SLING_POS.x + 11, GROUND_Y + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawTrajectoryArc() {
+      const dx = SLING_POS.x - dragPos.x;
+      const dy = SLING_POS.y - dragPos.y;
+      if (Math.hypot(dx, dy) < 18) return;
+
+      const vx = dx * LAUNCH_POWER;
+      const vy = dy * LAUNCH_POWER;
+      const g = 1.0 * 0.278;
+
+      ctx.save();
+      for (let step = 3; step <= 48; step += 3) {
+        const px = dragPos.x + vx * step;
+        const py = dragPos.y + vy * step + 0.5 * g * step * step;
+        if (py > GROUND_Y || px > WIDTH) break;
+
+        const alpha = Math.max(0.15, 0.9 - step / 55);
+        const dotR = Math.max(2.5, 6 - step * 0.07);
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.strokeStyle = `rgba(31, 27, 24, ${alpha * 0.85})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, py, dotR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawFlightTrail() {
+      flightTrail.forEach((pt, i) => {
+        const alpha = (i / flightTrail.length) * 0.75;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r * (0.4 + 0.6 * (i / flightTrail.length)), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 12. CARTOON GUARDIAN RENDERING (Cobalt, Violet & Amber)
+    // =========================================================================
+    function drawWaitingBirds() {
+      birdQueue.forEach((type, idx) => {
+        const wx = 145 - idx * 44;
+        const bounce = Math.abs(Math.sin(animTime * 4 + idx * 1.4)) * 6;
+        const r = (BOMB_TYPES[type] || BOMB_TYPES.classica).r - 2;
+        const wy = GROUND_Y - r - 3 - bounce;
+
+        const mockBird = {
+          type,
+          r,
+          body: { position: { x: wx, y: wy }, angle: 0 },
+          launched: false,
+          abilityUsed: false,
+          blinkTimer: 100
+        };
+        drawBird(mockBird);
+      });
+    }
+
+    function drawBird(bird) {
+      const pos = bird.body.position;
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(bird.body.angle);
+      drawBombVector(bird.type, bird.r, bird.launched, bird.abilityUsed);
+      ctx.restore();
+    }
+
+    function drawCobaltGuardianVector(r, powered) {
+      // Tail feathers
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(-r + 2, 0);
+      ctx.lineTo(-r - 12, -8);
+      ctx.lineTo(-r - 9, 0);
+      ctx.lineTo(-r - 13, 7);
+      ctx.closePath();
+      ctx.fill();
+
+      // Turquoise Crest Plumes on top
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(-3, -r - 4, 8, 4.5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(5, -r - 3, 7, 4, 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Main Electric Cobalt Round Body
+      const bodyGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, 3, 0, 0, r);
+      bodyGrad.addColorStop(0, '#60a5fa');
+      bodyGrad.addColorStop(0.55, '#2563eb');
+      bodyGrad.addColorStop(1, '#1e3a8a');
+
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ice-Blue Belly Patch
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(2, r * 0.45, r * 0.62, Math.PI * 0.1, Math.PI * 0.9);
+      ctx.fill();
+
+      // Specular highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.35, -r * 0.4, 6, 3.5, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive Eyes
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(4, -3, 6.2, 0, Math.PI * 2);
+      ctx.arc(14, -3, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Pupils
+      ctx.fillStyle = '#1f1b18';
+      ctx.beginPath();
+      ctx.arc(6, -3, 2.6, 0, Math.PI * 2);
+      ctx.arc(15.5, -3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Determined Eyebrows
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2, -11);
+      ctx.lineTo(10, -6);
+      ctx.lineTo(20, -11);
+      ctx.stroke();
+
+      // Golden Cartoon Beak
+      ctx.fillStyle = '#fbbf24';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(8, 2);
+      ctx.lineTo(24, 6);
+      ctx.lineTo(10, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.moveTo(9, 8);
+      ctx.lineTo(20, 8);
+      ctx.lineTo(11, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawVioletGuardianVector(r, dashing) {
+      // Neon speed aura if dashing
+      if (dashing) {
+        ctx.fillStyle = 'rgba(240, 171, 252, 0.5)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Tail feathers
+      ctx.fillStyle = '#3b0764';
+      ctx.beginPath();
+      ctx.moveTo(-r + 2, 6);
+      ctx.lineTo(-r - 13, 0);
+      ctx.lineTo(-r - 9, 7);
+      ctx.lineTo(-r - 13, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Triangular Aerodynamic Neon Violet/Magenta Body
+      const grad = ctx.createLinearGradient(0, -r * 1.2, 0, r);
+      grad.addColorStop(0, '#f472b6');
+      grad.addColorStop(0.5, '#a855f7');
+      grad.addColorStop(1, '#6b21a8');
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 1.25);
+      ctx.lineTo(r * 1.15, r * 0.9);
+      ctx.lineTo(-r * 1.15, r * 0.9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Soft lavender belly
+      ctx.fillStyle = '#fae8ff';
+      ctx.beginPath();
+      ctx.arc(2, r * 0.55, r * 0.55, Math.PI * 0.08, Math.PI * 0.92);
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(3, 0, 5.6, 0, Math.PI * 2);
+      ctx.arc(13, 0, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1f1b18';
+      ctx.beginPath();
+      ctx.arc(5, 0, 2.4, 0, Math.PI * 2);
+      ctx.arc(14.5, 0, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Magenta Eyebrows
+      ctx.strokeStyle = '#701a75';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-3, -8);
+      ctx.lineTo(9, -3);
+      ctx.lineTo(19, -8);
+      ctx.stroke();
+
+      // Bright Cyan-Silver Beak
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(8, 4);
+      ctx.lineTo(25, 8);
+      ctx.lineTo(9, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawAmberGuardianVector(r, heavyActive) {
+      // Heavy aura when meteor slam is active
+      if (heavyActive) {
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.45)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Chunky Round Amber/Orange Body
+      const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.35, 4, 0, 0, r);
+      grad.addColorStop(0, '#fed7aa');
+      grad.addColorStop(0.5, '#f97316');
+      grad.addColorStop(1, '#9a3412');
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cream Belly
+      ctx.fillStyle = '#ffedd5';
+      ctx.beginPath();
+      ctx.arc(2, r * 0.45, r * 0.65, Math.PI * 0.1, Math.PI * 0.9);
+      ctx.fill();
+
+      // Crown Horn Crest
+      ctx.fillStyle = '#ea580c';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-6, -r + 2);
+      ctx.lineTo(0, -r - 12);
+      ctx.lineTo(7, -r + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Eyes
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(5, -4, 6.5, 0, Math.PI * 2);
+      ctx.arc(16, -4, 6.0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#1f1b18';
+      ctx.beginPath();
+      ctx.arc(7, -4, 2.7, 0, Math.PI * 2);
+      ctx.arc(17.5, -4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Thick Brow
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2, -13);
+      ctx.lineTo(11, -7);
+      ctx.lineTo(22, -12);
+      ctx.stroke();
+
+      // Sturdy Beak
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(9, 2);
+      ctx.lineTo(27, 7);
+      ctx.lineTo(10, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // =========================================================================
+    // 13. DESTRUCTIBLE BLOCKS WITH PROGRESSIVE DAMAGE CRACKS
+    // =========================================================================
+    function drawBlock(block) {
+      const pos = block.body.position;
+      const angle = block.body.angle;
+      const { w, h, mat, hp, maxHp } = block;
+      const damageRatio = 1 - Math.max(0, hp / maxHp);
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(angle);
+
+      const hw = w / 2;
+      const hh = h / 2;
+
+      if (mat === 'glass') {
+        // Translucent Ice/Glass Fill
+        const grad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+        grad.addColorStop(0, 'rgba(186, 230, 253, 0.85)');
+        grad.addColorStop(0.5, 'rgba(125, 211, 252, 0.72)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.82)');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#0c4a6e';
+        ctx.lineWidth = 3.5;
+
+        roundRect(ctx, -hw, -hh, w, h, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Diagonal glossy shine streaks
+        ctx.save();
+        roundRect(ctx, -hw + 2, -hh + 2, w - 4, h - 4, 4);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(-hw - 10, hh);
+        ctx.lineTo(hw + 10, -hh);
+        ctx.lineTo(hw + 22, -hh);
+        ctx.lineTo(-hw + 2, hh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+      } else if (mat === 'wood') {
+        // Warm Cartoon Wood Plank
+        const grad = ctx.createLinearGradient(-hw, -hh, -hw, hh);
+        grad.addColorStop(0, '#d98a3c');
+        grad.addColorStop(0.5, '#b86b24');
+        grad.addColorStop(1, '#8c4d14');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 3.8;
+
+        roundRect(ctx, -hw, -hh, w, h, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner bevel & procedural wood grain lines
+        ctx.strokeStyle = 'rgba(69, 34, 7, 0.4)';
+        ctx.lineWidth = 2;
+        if (w >= h) {
+          ctx.beginPath();
+          ctx.moveTo(-hw + 8, -hh * 0.35);
+          ctx.lineTo(hw - 8, -hh * 0.35);
+          ctx.moveTo(-hw + 12, hh * 0.35);
+          ctx.lineTo(hw - 10, hh * 0.35);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-hw * 0.35, -hh + 8);
+          ctx.lineTo(-hw * 0.35, hh - 8);
+          ctx.moveTo(hw * 0.35, -hh + 12);
+          ctx.lineTo(hw * 0.35, hh - 10);
+          ctx.stroke();
+        }
+
+      } else {
+        // Heavy Beveled Grey Stone
+        const grad = ctx.createLinearGradient(-hw, -hh, hw, hh);
+        grad.addColorStop(0, '#9ca3af');
+        grad.addColorStop(0.5, '#6b7280');
+        grad.addColorStop(1, '#4b5563');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 4;
+
+        roundRect(ctx, -hw, -hh, w, h, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner stone bevel highlight
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, -hw + 4, -hh + 4, w - 8, h - 8, 3);
+        ctx.stroke();
+      }
+
+      // Progressive Damage Cracks!
+      if (damageRatio > 0.22) {
+        ctx.strokeStyle = mat === 'glass' ? '#ffffff' : '#1f1b18';
+        ctx.lineWidth = damageRatio > 0.6 ? 3 : 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-hw * 0.4, -hh * 0.5);
+        ctx.lineTo(0, -hh * 0.1);
+        ctx.lineTo(-hw * 0.2, hh * 0.3);
+        if (damageRatio > 0.55) {
+          ctx.moveTo(0, -hh * 0.1);
+          ctx.lineTo(hw * 0.45, hh * 0.45);
+          ctx.moveTo(hw * 0.3, -hh * 0.45);
+          ctx.lineTo(hw * 0.05, 0);
+        }
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // 14. EXPRESSIVE CARTOON GELATIN SLIMES (Violet / Coral / King)
+    // =========================================================================
+    // Slime gelatinosi: goccia morbida con punta arricciata, colature, bolle dentro
+    const SLIME_COLORS = {
+      violet: ['#d9f99d', '#84cc16', '#3f6212'],   // slime verde lime
+      coral:  ['#fbcfe8', '#ec4899', '#831843'],   // slime rosa
+      king:   ['#bfdbfe', '#3b82f6', '#1e3a8a']    // re slime blu
+    };
+
+    function slimePath(r, w, h, by) {
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.95, by);
+      ctx.bezierCurveTo(-w * 1.14, by - r * 0.95, -r * 0.62, -h * 0.98, 0, -h);
+      ctx.bezierCurveTo(r * 0.62, -h * 0.98, w * 1.14, by - r * 0.95, w * 0.95, by);
+      ctx.quadraticCurveTo(0, by + r * 0.16, -w * 0.95, by);
+      ctx.closePath();
+    }
+
+    function drawSlime(slime) {
+      const pos = slime.body.position;
+      const r = slime.r;
+      const damaged = slime.hp < slime.maxHp * 0.65;
+      const scared = slime.scaredTimer > 0;
+      const blinking = slime.blinkTimer < 0;
+      const C = SLIME_COLORS[slime.kind] || SLIME_COLORS.violet;
+
+      // gelatina che balla, si schiaccia quando cade e si allunga quando sale
+      const t = animTime * 5 + slime.wobbleOffset;
+      const wob = Math.sin(t) * 0.06;
+      const vy = slime.body.velocity.y;
+      const sq = Math.max(-0.22, Math.min(0.22, vy * 0.03));
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      ctx.rotate(Math.sin(slime.body.angle) * 0.22);
+      ctx.translate(0, r * 0.9);
+      ctx.scale(1 + wob - sq * 0.5, 1 - wob + sq);
+      ctx.translate(0, -r * 0.9);
+
+      const w = r * 1.18, h = r * 1.12, by = r * 0.92;
+
+      // ombra morbida
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      ctx.beginPath();
+      ctx.ellipse(0, by + 3, w * 0.95, r * 0.16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // colature sotto
+      ctx.fillStyle = C[1];
+      ctx.strokeStyle = '#1f1b18';
+      ctx.lineWidth = 3;
+      [[-0.48, 0.9], [0.36, 1.3]].forEach(([dx, ph], k) => {
+        const len = r * (0.22 + 0.12 * Math.sin(t * 0.7 + ph + k));
+        const x = r * dx;
+        ctx.beginPath();
+        ctx.moveTo(x - r * 0.12, by - 2);
+        ctx.quadraticCurveTo(x - r * 0.1, by + len, x, by + len + r * 0.06);
+        ctx.quadraticCurveTo(x + r * 0.1, by + len, x + r * 0.12, by - 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // punta arricciata
+      ctx.fillStyle = C[1];
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.16, -h + r * 0.1);
+      ctx.quadraticCurveTo(-r * 0.12, -h - r * 0.38, r * 0.28, -h - r * 0.3);
+      ctx.quadraticCurveTo(r * 0.05, -h - r * 0.12, r * 0.16, -h + r * 0.1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // corpo di gelatina
+      const g = ctx.createRadialGradient(-r * 0.35, -r * 0.45, r * 0.1, 0, r * 0.1, r * 1.3);
+      g.addColorStop(0, C[0]);
+      g.addColorStop(0.5, C[1]);
+      g.addColorStop(1, C[2]);
+      ctx.fillStyle = g;
+      ctx.lineWidth = 4;
+      slimePath(r, w, h, by);
+      ctx.fill();
+      ctx.stroke();
+
+      // interno: nucleo più scuro e bolle
+      ctx.save();
+      slimePath(r, w, h, by);
+      ctx.clip();
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.beginPath();
+      ctx.ellipse(0, by - r * 0.1, w * 0.8, r * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      [[0.55, 0.45, 0.13], [0.72, 0.15, 0.08], [-0.62, 0.55, 0.09]].forEach(([bx, bY, br], k) => {
+        const drift = Math.sin(t * 0.6 + k * 2) * r * 0.05;
+        ctx.beginPath();
+        ctx.arc(r * bx, r * bY + drift, r * br, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // riflessi lucidi
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.48, -r * 0.42, r * 0.24, r * 0.12, -0.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(-r * 0.2, -r * 0.72, r * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+
+      // corona del re
+      if (slime.kind === 'king') {
+        const cy = -h + r * 0.05;
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.5, cy);
+        ctx.lineTo(-r * 0.58, cy - r * 0.5);
+        ctx.lineTo(-r * 0.25, cy - r * 0.25);
+        ctx.lineTo(0, cy - r * 0.62);
+        ctx.lineTo(r * 0.25, cy - r * 0.25);
+        ctx.lineTo(r * 0.58, cy - r * 0.5);
+        ctx.lineTo(r * 0.5, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, cy - r * 0.15, r * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // ammaccatura e cerotto se colpito
+      if (damaged) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(r * 0.55, -r * 0.2, r * 0.22, r * 0.15, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(-r * 0.15, -r * 0.62);
+        ctx.rotate(-0.35);
+        ctx.fillStyle = '#fde68a';
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-r * 0.32, -r * 0.1, r * 0.64, r * 0.2);
+        ctx.strokeRect(-r * 0.32, -r * 0.1, r * 0.64, r * 0.2);
+        ctx.restore();
+      }
+
+      // occhioni lucidi
+      const ey = -r * 0.08;
+      const er = r * (scared ? 0.3 : 0.25);
+      if (blinking && !scared) {
+        ctx.strokeStyle = '#1f1b18';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-r * 0.36, ey, er * 0.8, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.moveTo(r * 0.36 + er * 0.8 * Math.cos(0.15 * Math.PI), ey + er * 0.8 * Math.sin(0.15 * Math.PI));
+        ctx.arc(r * 0.36, ey, er * 0.8, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#1f1b18';
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.36, ey, er * 0.82, er, 0, 0, Math.PI * 2);
+        ctx.ellipse(r * 0.36, ey, er * 0.82, er, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-r * 0.42, ey - er * 0.4, er * 0.32, 0, Math.PI * 2);
+        ctx.arc(r * 0.3, ey - er * 0.4, er * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(-r * 0.3, ey + er * 0.35, er * 0.14, 0, Math.PI * 2);
+        ctx.arc(r * 0.42, ey + er * 0.35, er * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // guance
+      ctx.fillStyle = 'rgba(255, 120, 160, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.66, r * 0.2, r * 0.16, r * 0.09, 0, 0, Math.PI * 2);
+      ctx.ellipse(r * 0.66, r * 0.2, r * 0.16, r * 0.09, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // bocca
+      ctx.strokeStyle = '#1f1b18';
+      ctx.fillStyle = '#1f1b18';
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      if (scared) {
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.32, r * 0.14, r * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.2, r * 0.22);
+        ctx.quadraticCurveTo(-r * 0.1, r * 0.36, 0, r * 0.24);
+        ctx.quadraticCurveTo(r * 0.1, r * 0.36, r * 0.2, r * 0.22);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 15. PARTICLES, SHOCKWAVES & FLOATING TEXT RENDERING
+    // =========================================================================
+    function drawShockwaves() {
+      shockwaves.forEach(sw => {
+        ctx.save();
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.life);
+        ctx.lineWidth = 6 * sw.life;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function drawParticles() {
+      particles.forEach(pt => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+
+        if (pt.type === 'bubble') {
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = '#1f1b18';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, pt.size * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255,255,255,0.7)';
+          ctx.beginPath();
+          ctx.arc(-pt.size * 0.2, -pt.size * 0.2, pt.size * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pt.type === 'splinter') {
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = '#1f1b18';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(-pt.size, -pt.size * 0.25, pt.size * 2, pt.size * 0.5);
+          ctx.strokeRect(-pt.size, -pt.size * 0.25, pt.size * 2, pt.size * 0.5);
+        } else if (pt.type === 'shard') {
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, -pt.size);
+          ctx.lineTo(pt.size * 0.8, pt.size * 0.6);
+          ctx.lineTo(-pt.size * 0.7, pt.size * 0.4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (pt.type === 'flame') {
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, pt.size);
+          g.addColorStop(0, 'rgba(255,251,200,0.95)');
+          g.addColorStop(0.35, pt.color);
+          g.addColorStop(1, 'rgba(220,38,38,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pt.type === 'smoke') {
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = Math.max(0, pt.life) * 0.55;
+          ctx.beginPath();
+          ctx.arc(0, 0, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (pt.type === 'spark') {
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(-pt.size, -pt.size * 0.3, pt.size * 2, pt.size * 0.6);
+        } else if (pt.type === 'snow') {
+          ctx.strokeStyle = pt.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let k = 0; k < 3; k++) {
+            const an = k * Math.PI / 3;
+            ctx.moveTo(-Math.cos(an) * pt.size, -Math.sin(an) * pt.size);
+            ctx.lineTo(Math.cos(an) * pt.size, Math.sin(an) * pt.size);
+          }
+          ctx.stroke();
+        } else if (pt.type === 'feather') {
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = '#1f1b18';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, pt.size, pt.size * 0.4, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, pt.size * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      });
+    }
+
+    function drawFloatingTexts() {
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = '700 26px "Titan One", cursive';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#1f1b18';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+    }
+
+    // =========================================================================
+    // 16. UI, LEVELS GRID & SETTINGS HANDLERS
+    // =========================================================================
+    const hudScore = document.getElementById('hud-score');
+    const hudLevel = document.getElementById('hud-level');
+    const birdIconsEl = document.getElementById('bird-icons');
+    const abilityHint = document.getElementById('ability-hint');
+    const startScreen = document.getElementById('start-screen');
+    const levelsScreen = document.getElementById('levels-screen');
+    const settingsScreen = document.getElementById('settings-screen');
+    const endScreen = document.getElementById('end-screen');
+
+    function updateHUD() {
+      hudScore.textContent = score.toLocaleString('it-IT');
+      hudLevel.textContent = `${currentLevelIdx + 1} / ${LEVELS.length}`;
+
+      birdIconsEl.innerHTML = '';
+      const totalList = [];
+      if (activeBird && !activeBird.launched) totalList.push(activeBird.type);
+      totalList.push(...birdQueue);
+
+      totalList.forEach(t => {
+        const badge = document.createElement('span');
+        badge.className = `bird-badge ${t}`;
+        birdIconsEl.appendChild(badge);
+      });
+    }
+
+    function showAbilityHint(type) {
+      abilityHint.textContent = (BOMB_TYPES[type] || BOMB_TYPES.classica).hint;
+      abilityHint.classList.add('visible');
+    }
+
+    function hideAbilityHint() {
+      abilityHint.classList.remove('visible');
+    }
+
+    function updateHomePlayButton() {
+      const lbl = document.getElementById('btn-play-label');
+      lbl.textContent = saveData.unlockedLevel > 0
+        ? `GIOCA (LIV. ${saveData.unlockedLevel + 1})`
+        : 'GIOCA';
+    }
+
+    function renderLevelsGrid() {
+      const grid = document.getElementById('level-grid');
+      const totalStarsLabel = document.getElementById('total-stars-label');
+      grid.innerHTML = '';
+
+      let totalStars = 0;
+      LEVELS.forEach((lvl, idx) => {
+        const unlocked = idx <= saveData.unlockedLevel;
+        const earned = saveData.stars[idx] || 0;
+        totalStars += earned;
+
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = `lvl-tile ${unlocked ? (earned > 0 ? 'completed' : 'unlocked') : 'locked'}`;
+
+        if (unlocked) {
+          const starsStr = '★'.repeat(earned) + '☆'.repeat(3 - earned);
+          tile.innerHTML = `
+            <span class="lvl-num">${idx + 1}</span>
+            <span class="lvl-stars-mini">${starsStr}</span>
+          `;
+          tile.addEventListener('click', () => {
+            sfx.init();
+            levelsScreen.classList.add('hidden');
+            startScreen.classList.add('hidden');
+            loadLevel(idx);
+          });
+        } else {
+          tile.innerHTML = `
+            <span class="lvl-num" style="font-size:18px;">🔒</span>
+            <span class="lvl-stars-mini" style="color:#5c4328;">${idx + 1}</span>
+          `;
+        }
+        grid.appendChild(tile);
+      });
+
+      totalStarsLabel.textContent = `Stelle raccolte: ${totalStars} / ${LEVELS.length * 3}`;
+    }
+
+    function syncSoundUI() {
+      const muted = sfx.muted;
+      document.getElementById('icon-sound-on').style.display = muted ? 'none' : 'block';
+      document.getElementById('icon-sound-off').style.display = muted ? 'block' : 'none';
+
+      const toggleSoundBtn = document.getElementById('toggle-sound');
+      toggleSoundBtn.textContent = muted ? 'OFF' : 'ON';
+      toggleSoundBtn.className = `toggle-btn ${muted ? 'off' : 'on'}`;
+
+      const toggleTrajBtn = document.getElementById('toggle-trajectory');
+      toggleTrajBtn.textContent = saveData.showTrajectory ? 'ON' : 'OFF';
+      toggleTrajBtn.className = `toggle-btn ${saveData.showTrajectory ? 'on' : 'off'}`;
+    }
+
+    function showEndModal(won) {
+      const endTitle = document.getElementById('end-title');
+      const endSubtitle = document.getElementById('end-subtitle');
+      const endScore = document.getElementById('end-score');
+      const starsRow = document.getElementById('stars-row');
+      const nextBtn = document.getElementById('btn-next-level');
+
+      endScore.textContent = score.toLocaleString('it-IT');
+
+      let starsEarned = 0;
+      if (won) {
+        endTitle.textContent = 'LIVELLO COMPLETATO!';
+        endTitle.style.color = '#22c55e';
+        endSubtitle.textContent = LEVELS[currentLevelIdx].name;
+
+        const thresholds = LEVELS[currentLevelIdx].starThresholds;
+        starsEarned = 1;
+        if (score >= thresholds[1]) starsEarned = 2;
+        if (score >= thresholds[2]) starsEarned = 3;
+
+        nextBtn.style.display = 'inline-flex';
+        nextBtn.textContent = currentLevelIdx < LEVELS.length - 1 ? 'Prossimo Livello' : 'Rigioca dall\'Inizio';
+      } else {
+        endTitle.textContent = 'LIVELLO FALLITO!';
+        endTitle.style.color = '#ef4444';
+        endSubtitle.textContent = 'Gli Slime sono sopravvissuti! Riprova!';
+        nextBtn.style.display = 'none';
+      }
+
+      starsRow.innerHTML = '';
+      for (let i = 1; i <= 3; i++) {
+        const earned = i <= starsEarned;
+        const fill = earned ? '#facc15' : '#cbd5e1';
+        const slot = document.createElement('div');
+        slot.className = `star-slot ${earned ? 'earned' : ''}`;
+        slot.innerHTML = `
+          <svg viewBox="0 0 64 64" width="64" height="64">
+            <polygon points="32,4 40,22 60,24 45,38 49,58 32,48 15,58 19,38 4,24 24,22"
+              fill="${fill}" stroke="#1f1b18" stroke-width="4" stroke-linejoin="round"/>
+            ${earned ? '<polygon points="32,10 37,22 25,22" fill="rgba(255,255,255,0.55)"/>' : ''}
+          </svg>
+        `;
+        starsRow.appendChild(slot);
+      }
+
+      endScreen.classList.remove('hidden');
+    }
+
+    // Home Screen Buttons
+    document.getElementById('btn-play').addEventListener('click', () => {
+      sfx.init();
+      startScreen.classList.add('hidden');
+      loadLevel(saveData.unlockedLevel);
+    });
+
+    document.getElementById('btn-open-levels').addEventListener('click', () => {
+      sfx.init();
+      renderLevelsGrid();
+      levelsScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-levels').addEventListener('click', () => {
+      levelsScreen.classList.add('hidden');
+    });
+
+    document.getElementById('btn-open-settings').addEventListener('click', () => {
+      sfx.init();
+      syncSoundUI();
+      settingsScreen.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-settings').addEventListener('click', () => {
+      settingsScreen.classList.add('hidden');
+    });
+
+    // Settings Controls
+    document.getElementById('toggle-sound').addEventListener('click', () => {
+      sfx.init();
+      const muted = sfx.toggleMute();
+      saveData.soundOn = !muted;
+      persistSaveData();
+      syncSoundUI();
+    });
+
+    document.getElementById('toggle-trajectory').addEventListener('click', () => {
+      saveData.showTrajectory = !saveData.showTrajectory;
+      persistSaveData();
+      syncSoundUI();
+    });
+
+    document.getElementById('btn-reset-progress').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (btn.dataset.confirm === '1') {
+        saveData.unlockedLevel = 0;
+        saveData.stars = {};
+        persistSaveData();
+        updateHomePlayButton();
+        btn.textContent = 'FATTO!';
+        btn.dataset.confirm = '0';
+        setTimeout(() => { btn.textContent = 'RESETTA'; }, 1200);
+      } else {
+        btn.textContent = 'SICURO?';
+        btn.dataset.confirm = '1';
+        setTimeout(() => {
+          btn.textContent = 'RESETTA';
+          btn.dataset.confirm = '0';
+        }, 2500);
+      }
+    });
+
+    // HUD Buttons
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      sfx.init();
+      endScreen.classList.add('hidden');
+      loadLevel(currentLevelIdx);
+    });
+
+    document.getElementById('btn-home').addEventListener('click', () => {
+      endScreen.classList.add('hidden');
+      levelsScreen.classList.add('hidden');
+      settingsScreen.classList.add('hidden');
+      updateHomePlayButton();
+      startScreen.classList.remove('hidden');
+      gameState = 'menu';
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      const muted = sfx.toggleMute();
+      saveData.soundOn = !muted;
+      persistSaveData();
+      syncSoundUI();
+    });
+
+    // End Modal Buttons
+    document.getElementById('btn-retry-end').addEventListener('click', () => {
+      endScreen.classList.add('hidden');
+      loadLevel(currentLevelIdx);
+    });
+
+    document.getElementById('btn-next-level').addEventListener('click', () => {
+      endScreen.classList.add('hidden');
+      const nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+      loadLevel(nextIdx);
+    });
+
+    // =========================================================================
+    // 17. MAIN ANIMATION LOOP
+    // =========================================================================
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+      lastTimestamp = timestamp;
+
+      update(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      loadSaveData();
+      updateHomePlayButton();
+      loadLevel(saveData.unlockedLevel);
+      gameState = 'menu';
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
