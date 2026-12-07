@@ -163,12 +163,12 @@ section.blocco{position:relative;padding:clamp(70px,10vw,110px) calc(var(--px) +
 .scheda:hover{border-color:color-mix(in srgb,var(--c) 55%,transparent)}
 .scheda::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(500px circle at var(--mx) var(--my),rgba(255,255,255,.08),transparent 40%);opacity:0;transition:opacity .3s}
 .scheda:hover::after{opacity:1}
-.arte{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c) 30%,#0b0b11),#0b0b11 70%);transform:translateZ(36px)}
+.arte{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--c) 30%,#0b0b11),#0b0b11 70%)}
 .arte video,.arte img{width:100%;height:100%;object-fit:cover;display:block}
 .arte .lettera{position:absolute;inset:0;display:grid;place-items:center;font-size:5rem;font-weight:800;color:color-mix(in srgb,var(--c) 60%,transparent)}
 .arte .nastro{position:absolute;top:12px;left:-34px;transform:rotate(-35deg);background:repeating-linear-gradient(45deg,#f5c542 0 10px,#111 10px 20px);width:150px;height:16px;opacity:.9}
 .arte .live{position:absolute;right:10px;bottom:10px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;color:#fff}
-.info{padding:18px 8px 6px;transform:translateZ(22px)}
+.info{padding:18px 8px 6px}
 .info .alto{display:flex;justify-content:space-between;color:var(--muted)}
 .info h4{font-size:1.5rem;font-weight:800;letter-spacing:-.02em;margin:10px 0 2px}
 .info .gen{color:var(--muted);font-size:.88rem}
@@ -460,7 +460,7 @@ function chiediScarica(m){
 }
 const FASI = ["Idea","Prototipo","Sviluppo","Beta","Uscita"];
 const MONDI = [
-  { id:"spiriti", nome:"Spiriti Elementali", colore:"#2ee6a8", fase:1, clip:"anteprime/spiriti.mp4",
+  { id:"spiriti", nome:"Keeper of the Five Spirits", colore:"#2ee6a8", fase:1, clip:"anteprime/spiriti.mp4",
     genere:"Azione 2D · metroidvania", motore:"HTML5 Canvas", piattaforme:["PC","Browser"],
     desc:"Cinque spiriti elementali da cambiare al volo: combattimento rapido da anime ed esplorazione a piattaforme in pixel art.",
     prossimo:"Nuove zone da esplorare.",
@@ -525,7 +525,7 @@ const DIARIO = [
   { data:"2026-12-07", mondo:"arena", testo:"Emberfall si può giocare nel browser." },
   { data:"2026-12-07", mondo:"piccione", testo:"Nuovo mondo: Piccione Panico, da giocare anche sul telefono." },
   { data:"2026-12-07", mondo:"inzan", testo:"Due nuovi mondi aprono i portali: INZAN e Skybone, da provare nel browser." },
-  { data:"2026-12-06", mondo:"spiriti", testo:"Spiriti Elementali si può giocare nel browser, in sette lingue." },
+  { data:"2026-12-06", mondo:"spiriti", testo:"Keeper of the Five Spirits si può giocare nel browser, in sette lingue." },
   { data:"2026-11-20", mondo:"spiriti", testo:"Il primo livello è pronto: il Bosco delle Radici, con segreti e reliquie da trovare." },
   { data:"2026-11-19", mondo:"spiriti", testo:"Arriva il quinto spirito: la Natura." },
   { data:"2026-11-17", mondo:"nexus", testo:"Nasce Nexus di Cenere, un nuovo mondo dark fantasy." },
