@@ -64,7 +64,7 @@ body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opa
 .obiettivo h1{font-size:clamp(1.5rem,2.6vw,2.2rem);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin-top:10px;text-shadow:0 4px 24px rgba(0,0,0,.7)}
 .obiettivo p{margin-top:8px;color:#bdb8c8;font-size:.92rem;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 
-.tasti{left:calc(var(--px) + var(--sl));bottom:calc(var(--hud-b) + var(--sb));transition:opacity .3s;display:flex;flex-direction:column;gap:8px;color:var(--muted)}
+.tasti{display:none;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(10,10,16,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);flex-direction:column;gap:8px;color:var(--muted)}
 .tasti div{display:flex;align-items:center;gap:8px;font-size:.78rem}
 .tasti kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border:1px solid rgba(255,255,255,.2);border-bottom-width:3px;border-radius:6px;font-family:var(--mono);font-size:.68rem;color:var(--ink);background:rgba(10,10,16,.6)}
 
@@ -85,7 +85,6 @@ body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opa
 
 .scendi{left:50%;bottom:calc(8px + var(--sb));transform:translateX(-50%);color:var(--muted);font-size:.62rem;white-space:nowrap;transition:opacity .3s}
 .carta.on ~ .scendi{opacity:0}
-#mondo:has(.carta.on) .tasti{opacity:0}
 .obiettivo{transition:opacity .3s}
 
 /* comandi touch */
@@ -101,7 +100,11 @@ body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opa
 #mondo:not(.tocco):not(.no-webgl) .joy{display:block;left:calc(var(--px) + var(--sl));bottom:calc(var(--hud-b) + var(--sb));width:132px;height:132px}
 #mondo:not(.tocco) .joy-base{left:50%;top:50%;cursor:grab}
 #mondo:not(.tocco) .joy.attivo .joy-base{cursor:grabbing}
-#mondo:not(.tocco) .tasti{bottom:calc(var(--hud-b) + var(--sb) + 150px)}
+.scelta.aperta .tasti{display:flex}
+.btn-comandi{padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(10,10,16,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-family:var(--mono);font-size:.7rem;letter-spacing:.08em;color:#cfcad6;transition:background .2s,color .2s}
+.btn-comandi:hover{background:rgba(255,255,255,.08)}
+.scelta.aperta .btn-comandi{background:var(--acc);color:#07070b}
+.tocco .btn-comandi{display:none}
 .scelta{right:calc(var(--px) + var(--sr));bottom:calc(var(--hud-b) + var(--sb));pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px;color:var(--muted)}
 .scelta-lista{display:flex;gap:6px;padding:5px;border:1px solid var(--line);border-radius:14px;background:rgba(10,10,16,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .scelta-lista button{display:flex;flex-direction:column;align-items:center;gap:4px;width:68px;padding:8px 4px 7px;border-radius:10px;font-size:.72rem;color:#cfcad6;transition:background .2s,color .2s}
@@ -330,15 +333,15 @@ footer small a{text-decoration:underline}
 
   <div class="hud minimappa"><canvas id="minimappa" width="300" height="300"></canvas></div>
 
-  <div class="hud tasti">
-    <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · muoviti</div>
-    <div><kbd>Shift</kbd> corri · <kbd>Spazio</kbd> salta · <kbd>E</kbd> entra · usa il Nexus</div>
-    <div><kbd>C</kbd> cambia personaggio · trascina col mouse per girare la visuale</div>
-    <div>Rotellina qui sotto: trascinala col mouse e la visuale ti segue</div>
-    <div>Pad: levette muovi e visuale · <kbd>A</kbd> salta · <kbd>X</kbd> entra · <kbd>Y</kbd> personaggio · <kbd>B</kbd> torna</div>
-  </div>
-
   <div class="hud scelta" id="scelta" aria-label="Scegli il personaggio">
+    <div class="tasti" id="tasti">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · muoviti</div>
+      <div><kbd>Shift</kbd> corri · <kbd>Spazio</kbd> salta · <kbd>E</kbd> entra · usa il Nexus</div>
+      <div><kbd>C</kbd> cambia personaggio · trascina col mouse per girare la visuale</div>
+      <div>Rotellina in basso a sinistra: trascinala col mouse, la visuale ti segue</div>
+      <div>Pad: levette muovi e visuale · <kbd>A</kbd> salta · <kbd>X</kbd> entra · <kbd>Y</kbd> personaggio · <kbd>B</kbd> torna</div>
+    </div>
+    <button class="btn-comandi" id="btn-comandi" aria-expanded="false" aria-controls="tasti">⌨ Comandi</button>
     <span class="mono">Personaggio</span>
     <div class="scelta-lista" id="scelta-lista"></div>
   </div>
@@ -1223,6 +1226,13 @@ let salvato = null; try { salvato = localStorage.getItem("respawn-pg"); } catch 
 if (!PERSONAGGI.some(p => p.id === salvato)) salvato = PERSONAGGI[0].id;
 
 const lista = document.getElementById("scelta-lista");
+// comandi nascosti: si aprono col pulsante sopra i personaggi
+const btnComandi = document.getElementById("btn-comandi"), sceltaEl = document.getElementById("scelta");
+btnComandi.addEventListener("click", () => {
+  const aperto = sceltaEl.classList.toggle("aperta");
+  btnComandi.setAttribute("aria-expanded", aperto);
+  btnComandi.blur(); canvas.focus({ preventScroll:true });
+});
 PERSONAGGI.forEach(p => {
   const b = document.createElement("button");
   b.type = "button"; b.dataset.id = p.id; b.title = p.nome;
