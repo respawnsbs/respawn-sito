@@ -97,6 +97,11 @@ body::after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opa
 .tocco .joy{display:block}
 .tocco .salta{display:grid}
 .tocco .tasti{display:none}
+/* PC: la rotellina sta fissa in basso a sinistra e si trascina col mouse; i suggerimenti salgono sopra */
+#mondo:not(.tocco):not(.no-webgl) .joy{display:block;left:calc(var(--px) + var(--sl));bottom:calc(var(--hud-b) + var(--sb));width:132px;height:132px}
+#mondo:not(.tocco) .joy-base{left:50%;top:50%;cursor:grab}
+#mondo:not(.tocco) .joy.attivo .joy-base{cursor:grabbing}
+#mondo:not(.tocco) .tasti{bottom:calc(var(--hud-b) + var(--sb) + 150px)}
 .scelta{right:calc(var(--px) + var(--sr));bottom:calc(var(--hud-b) + var(--sb));pointer-events:auto;display:flex;flex-direction:column;align-items:flex-end;gap:8px;color:var(--muted)}
 .scelta-lista{display:flex;gap:6px;padding:5px;border:1px solid var(--line);border-radius:14px;background:rgba(10,10,16,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .scelta-lista button{display:flex;flex-direction:column;align-items:center;gap:4px;width:68px;padding:8px 4px 7px;border-radius:10px;font-size:.72rem;color:#cfcad6;transition:background .2s,color .2s}
@@ -329,6 +334,8 @@ footer small a{text-decoration:underline}
     <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> o frecce · muoviti</div>
     <div><kbd>Shift</kbd> corri · <kbd>Spazio</kbd> salta · <kbd>E</kbd> entra · usa il Nexus</div>
     <div><kbd>C</kbd> cambia personaggio · trascina col mouse per girare la visuale</div>
+    <div>Rotellina qui sotto: trascinala col mouse e la visuale ti segue</div>
+    <div>Pad: levette muovi e visuale · <kbd>A</kbd> salta · <kbd>X</kbd> entra · <kbd>Y</kbd> personaggio · <kbd>B</kbd> torna</div>
   </div>
 
   <div class="hud scelta" id="scelta" aria-label="Scegli il personaggio">
@@ -1324,23 +1331,70 @@ canvas.addEventListener("pointercancel", fineTrascina);
 
 // tocco: joystick a sinistra, trascinare a destra gira la visuale
 const joyEl = document.getElementById("joy"), joyBase = document.getElementById("joy-base"), joyPomo = document.getElementById("joy-pomo");
-joyEl.addEventListener("touchstart", e => {
-  const t = e.changedTouches[0]; joy.id = t.identifier;
-  const r = joyEl.getBoundingClientRect();
-  joyBase.style.left = (t.clientX - r.left) + "px"; joyBase.style.top = (t.clientY - r.top) + "px";
-  joy.cx = t.clientX; joy.cy = t.clientY; joyEl.classList.add("attivo"); avviaVideo(); e.preventDefault();
-}, { passive:false });
-joyEl.addEventListener("touchmove", e => {
-  for (const t of e.changedTouches) if (t.identifier === joy.id){
-    let dx = t.clientX - joy.cx, dy = t.clientY - joy.cy; const l = Math.hypot(dx, dy), max = 50;
-    if (l > max){ dx *= max/l; dy *= max/l; }
-    joy.x = dx/max; joy.y = dy/max;
-    joyPomo.style.transform = `translate(${dx}px,${dy}px)`;
+// la rotellina funziona col dito e col mouse: sul telefono compare dove si tocca, sul PC sta ferma
+const muoviJoy = (x, y) => {
+  let dx = x - joy.cx, dy = y - joy.cy; const l = Math.hypot(dx, dy), max = 50;
+  if (l > max){ dx *= max/l; dy *= max/l; }
+  joy.x = dx/max; joy.y = dy/max;
+  joyPomo.style.transform = `translate(${dx}px,${dy}px)`;
+};
+joyEl.addEventListener("pointerdown", e => {
+  if (joy.id !== null) return;
+  joy.id = e.pointerId;
+  try { joyEl.setPointerCapture(e.pointerId); } catch {}
+  if (tocco){
+    const r = joyEl.getBoundingClientRect();
+    joyBase.style.left = (e.clientX - r.left) + "px"; joyBase.style.top = (e.clientY - r.top) + "px";
+    joy.cx = e.clientX; joy.cy = e.clientY;
+  } else {
+    const r = joyBase.getBoundingClientRect();
+    joy.cx = r.left + r.width/2; joy.cy = r.top + r.height/2;
+    muoviJoy(e.clientX, e.clientY);
   }
-  e.preventDefault();
-}, { passive:false });
-const fineJoy = e => { for (const t of e.changedTouches) if (t.identifier === joy.id){ joy.id = null; joy.x = joy.y = 0; joyPomo.style.transform = ""; joyEl.classList.remove("attivo"); } };
-joyEl.addEventListener("touchend", fineJoy); joyEl.addEventListener("touchcancel", fineJoy);
+  joyEl.classList.add("attivo"); avviaVideo(); e.preventDefault();
+});
+joyEl.addEventListener("pointermove", e => { if (e.pointerId === joy.id){ muoviJoy(e.clientX, e.clientY); e.preventDefault(); } });
+const fineJoy = e => { if (e.pointerId === joy.id){ joy.id = null; joy.x = joy.y = 0; joyPomo.style.transform = ""; joyEl.classList.remove("attivo"); } };
+joyEl.addEventListener("pointerup", fineJoy); joyEl.addEventListener("pointercancel", fineJoy);
+joyEl.addEventListener("lostpointercapture", fineJoy);
+
+// pad: levetta sinistra o croce per muoversi, levetta destra per la visuale
+const padIn = { x:0, y:0, corsa:false };
+let padPrima = [], padSulJoy = false;
+addEventListener("gamepadconnected", () => avviaVideo());
+function leggiPad(dt){
+  padIn.x = padIn.y = 0; padIn.corsa = false;
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null; for (const p of pads) if (p && p.connected){ gp = p; break; }
+  if (!gp){ padPrima = []; return; }
+  const zona = v => Math.abs(v) < .18 ? 0 : (v - Math.sign(v)*.18) / .82;
+  const premuto = i => !!(gp.buttons[i] && gp.buttons[i].pressed);
+  const appena = i => premuto(i) && !padPrima[i];
+  let x = zona(gp.axes[0] || 0), y = zona(gp.axes[1] || 0);
+  if (premuto(14)) x -= 1; if (premuto(15)) x += 1; if (premuto(12)) y -= 1; if (premuto(13)) y += 1;
+  const l = Math.hypot(x, y); if (l > 1){ x /= l; y /= l; }
+  if (nelMondo()){
+    padIn.x = x; padIn.y = y; padIn.corsa = premuto(10) || premuto(7) || premuto(5);
+    const rx = zona(gp.axes[2] || 0), ry = zona(gp.axes[3] || 0);
+    camYaw -= rx * 2.6 * dt;
+    camAlt = THREE.MathUtils.clamp(camAlt + ry * 4 * dt, 1.4, 7);
+    if (appena(0)) salta();
+    if (appena(2) && !entrando){ if (vicino === NEXUS) apriNexus(); else if (vicino >= 0) entra(vicino); }
+    if (appena(1) && entrando && entrando.fase === "dentro") esci();
+    if (appena(3) && !entrando) prossimoPg();
+    if (x || y || rx || ry) avviaVideo();
+  }
+  // la rotellina sullo schermo mostra dove spinge la levetta
+  if (joy.id === null){
+    const muove = !!(padIn.x || padIn.y);
+    if (muove || padSulJoy){
+      joyPomo.style.transform = muove ? `translate(${padIn.x*50}px,${padIn.y*50}px)` : "";
+      joyEl.classList.toggle("attivo", muove);
+      padSulJoy = muove;
+    }
+  }
+  padPrima = gp.buttons.map(bt => bt.pressed);
+}
 let giroTocco = null;
 canvas.addEventListener("touchstart", e => { const t = e.changedTouches[0]; giroTocco = { id:t.identifier, x:t.clientX, y:t.clientY }; avviaVideo(); }, { passive:true });
 canvas.addEventListener("touchmove", e => {
@@ -1551,14 +1605,18 @@ function videoVicino(dt){
 }
 
 function aggiorna(dt){
+  leggiPad(dt);
   let ix = 0, iz = 0;
+  const ax = joy.x + padIn.x, ay = joy.y + padIn.y;
   if (!bloccato){
-    ix = (tasti.KeyD || tasti.ArrowRight ? 1 : 0) - (tasti.KeyA || tasti.ArrowLeft ? 1 : 0) + joy.x;
-    iz = (tasti.KeyW || tasti.ArrowUp ? 1 : 0) - (tasti.KeyS || tasti.ArrowDown ? 1 : 0) - joy.y;
+    ix = (tasti.KeyD || tasti.ArrowRight ? 1 : 0) - (tasti.KeyA || tasti.ArrowLeft ? 1 : 0) + ax;
+    iz = (tasti.KeyW || tasti.ArrowUp ? 1 : 0) - (tasti.KeyS || tasti.ArrowDown ? 1 : 0) - ay;
     if (tasti.Space){ salta(); tasti.Space = false; }
+    // con rotellina e pad la visuale gira insieme al personaggio quando va di lato
+    if (!trascina && Math.abs(ax) > .05) camYaw -= Math.max(-1, Math.min(1, ax)) * 1.7 * dt;
   }
   let l = Math.hypot(ix, iz); if (l > 1){ ix /= l; iz /= l; l = 1; }
-  const corre = tasti.ShiftLeft || tasti.ShiftRight || Math.hypot(joy.x, joy.y) > .9;
+  const corre = tasti.ShiftLeft || tasti.ShiftRight || padIn.corsa || Math.hypot(ax, ay) > .9;
   const fx = -Math.sin(camYawS), fz = -Math.cos(camYawS), rx = Math.cos(camYawS), rz = -Math.sin(camYawS);
   const dx = fx*iz + rx*ix, dz = fz*iz + rz*ix;
   const vMax = (corre ? 7.2 : 3.7) * l;
