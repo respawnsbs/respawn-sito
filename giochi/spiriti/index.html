@@ -1128,7 +1128,7 @@ NF.df=dnAir(0,'air',[7,8,9,['slam',5],['slam',6],['slam',7],['slam',9]],1,2,3);
 NF.dfg=dnGnd(0,'up',[1,2,3,4,4,3,11,12],3);
 /*MOSSE2_END*/
 /*FX2_START*/
-/* FX 2 — forma base "alla Dead Cells": monaco (Terra, kit 3), spadaccino del Fulmine (kit 2), lanciera d'Acqua (kit 1); dal 23/11 anche spadaccino del Fuoco (kit 0) e Rovo, ninja di Natura (kit 4). Rigenerato da strumenti/apply_fx.py: non modificare a mano dentro index.html.
+/* FX 2 — forma base a fotogrammi disegnati: monaco (Terra, kit 3), spadaccino del Fulmine (kit 2), lanciera d'Acqua (kit 1); dal 23/11 anche spadaccino del Fuoco (kit 0) e Rovo, ninja di Natura (kit 4). Rigenerato da strumenti/apply_fx.py: non modificare a mano dentro index.html.
    - posa: guardia da fermo, corsa solo sui fotogrammi di corsa (prima il ciclo passava dai fotogrammi in piedi: sembrava zoppo), salto raccolto
    - scie dei colpi disegnate dal codice (affondo e arco), anche a vuoto; scintille a striscia e lampo a stella sull'impatto
    - polvere su salto, atterraggio, scatto, cambio di direzione; corpo che si schiaccia e si allunga
@@ -2335,7 +2335,7 @@ let Z4TINT=0,Z4TC='#c4e23a';function zTint(a,c){Z4TINT=Math.max(Z4TINT,a);if(c)Z
 {const o=ZM.roar.ev[4];ZM.roar.ev[4]=function(mv){o(mv);flash=Math.min(flash,.5);impactF=Math.min(impactF,2)}}
 /*FX2_END*/
 /*ALBERO_START*/
-/* ALBERO DEL CUSTODE — crescita del giocatore a nodi collegati (spunto: l'albero dell'atlante di Path of Exile 2).
+/* ALBERO DEL CUSTODE — crescita del giocatore a nodi collegati.
    Rigenerato da strumenti/apply_tree.py: non modificare a mano dentro index.html.
    - esperienza dai nemici sconfitti -> livelli -> 1 punto per livello (massimo TR_CAP); 1 punto in piu' per ogni reliquia trovata
    - un nodo si puo' prendere solo se tocca un nodo gia' preso; si parte dal Cuore al centro
