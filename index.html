@@ -497,11 +497,11 @@ const MONDI = [
     desc:"Un ninja che combatte con i sigilli delle mani: ogni sequenza di segni scatena una tecnica diversa, e il terreno si spacca sotto i colpi.",
     prossimo:"Nuovi avversari da sfidare.",
     etichette:["sigilli","tecniche","terreno distruttibile"], anteprima:"giochi/inzan/" },
-  { id:"skybone", nome:"Skybone", colore:"#7db4ff", fase:1, clip:null, foto:"anteprime/skybone.jpg",
-    genere:"Mondo aperto · in volo su un drago", motore:"Three.js", piattaforme:["PC","Browser"],
-    desc:"In sella a Veyra, un drago, sopra oceano e scogliere: picchiate, voli radenti sull'acqua e la libertà di scendere a terra quando vuoi.",
-    prossimo:"Nuove terre da sorvolare.",
-    etichette:["drago","volo libero","mouse e tastiera"], anteprima:"giochi/skybone/" },
+  { id:"turbogol", nome:"TURBOGOL", colore:"#8b3dff", fase:3, clip:"anteprime/turbogol.mp4",
+    genere:"Calcio con auto a razzo · arena 3D", motore:"Three.js", piattaforme:["PC","Browser","Mobile"],
+    desc:"Auto a razzo e un pallone gigante: salti, turbo e gol al volo in partite da 1 contro 1 fino a 3 contro 3, con i bot a riempire i posti vuoti.",
+    prossimo:"Nuove auto e nuovi stadi.",
+    etichette:["auto","razzo"], anteprima:"giochi/turbogol/" },
   { id:"piccione", nome:"Piccione Panico", colore:"#ffc65c", fase:3, clip:"anteprime/piccione.mp4",
     genere:"Arcade · un solo tasto", motore:"HTML5 Canvas", piattaforme:["PC","Browser","Mobile"],
     desc:"Piero è un piccione con un jetpack discutibile: un solo tasto per passare tra i tubi sopra la città, raccogliere briciole e battere il record. Ogni giorno c'è una sfida uguale per tutti.",
@@ -512,11 +512,11 @@ const MONDI = [
     desc:"Carica la fionda con le bombe e abbatti le torri degli slime gelatinosi. Cinque bombe, ognuna col suo botto: a grappolo, pesante, di ghiaccio e di fuoco.",
     prossimo:"Nuovi livelli e nuove bombe.",
     etichette:["fionda","5 bombe","telefono"], anteprima:"giochi/slimebusters/" },
-  { id:"turbogol", nome:"TURBOGOL", colore:"#8b3dff", fase:3, clip:"anteprime/turbogol.mp4",
-    genere:"Calcio con auto a razzo · arena 3D", motore:"Three.js", piattaforme:["PC","Browser","Mobile"],
-    desc:"Auto a razzo e un pallone gigante: salti, turbo e gol al volo in partite da 1 contro 1 fino a 3 contro 3, con i bot a riempire i posti vuoti.",
-    prossimo:"Nuove auto e nuovi stadi.",
-    etichette:["auto","razzo"], anteprima:"giochi/turbogol/" },
+  { id:"skybone", nome:"Skybone", colore:"#7db4ff", fase:1, clip:null, foto:"anteprime/skybone.jpg",
+    genere:"Mondo aperto · in volo su un drago", motore:"Three.js", piattaforme:["PC","Browser"],
+    desc:"In sella a Veyra, un drago, sopra oceano e scogliere: picchiate, voli radenti sull'acqua e la libertà di scendere a terra quando vuoi.",
+    prossimo:"Nuove terre da sorvolare.",
+    etichette:["drago","volo libero","mouse e tastiera"], anteprima:"giochi/skybone/" },
   { id:"arena", nome:"Emberfall", colore:"#b6f03c", fase:1, clip:"anteprime/arena.mp4",
     genere:"Roguelite dark fantasy · arena a ondate", motore:"HTML5 Canvas", piattaforme:["PC","Browser"],
     desc:"Sei l'ultimo custode di un bosco invaso dalla nebbia: resisti alle ondate di mostri notte dopo notte e tra una e l'altra potenzi l'eroe.",
@@ -607,9 +607,15 @@ const DIARIO = [
   // i video delle schede partono solo quando si vedono
   const ioV = new IntersectionObserver(es => es.forEach(e => {
     const v = e.target;
-    if (e.isIntersecting) v.play().catch(()=>{}); else v.pause();
+    if (e.isIntersecting){ visibili.add(v); v.play().catch(()=>{}); } else { visibili.delete(v); v.pause(); }
   }), { threshold:.3 });
+  const visibili = new Set();
   griglia.querySelectorAll("video").forEach(v => ioV.observe(v));
+  // alcuni telefoni (risparmio energetico, Samsung Internet, iPhone in basso consumo) non fanno partire
+  // i video da soli ma solo dentro un tocco: a ogni tocco si riprovano quelli visibili ancora fermi
+  const riprovaSchede = () => visibili.forEach(v => { if (v.paused) v.play().catch(()=>{}); });
+  addEventListener("pointerup", riprovaSchede, { capture:true, passive:true });
+  addEventListener("touchend", riprovaSchede, { capture:true, passive:true });
 
   if (fine) document.querySelectorAll(".scheda").forEach(s => {
     s.addEventListener("pointermove", e => {
@@ -1427,6 +1433,10 @@ function avviaVideo(){
   video.forEach(v => v.play().then(() => videoAvviati = true).catch(() => {}));
 }
 avviaVideo();
+// telefoni: se il browser blocca i video partiti da soli, dentro un tocco invece partono
+function videoAlTocco(){ if (tocco){ timerVideo = 0; videoVicino(0); } else avviaVideo(); }
+addEventListener("pointerup", videoAlTocco, { capture:true, passive:true });
+addEventListener("touchend", videoAlTocco, { capture:true, passive:true });
 
 /* ---------- ingresso nei portali ---------- */
 const flash = document.getElementById("flash"), entrataEl = document.getElementById("entrata");
