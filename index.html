@@ -470,26 +470,26 @@ function chiediScarica(m){
 }
 const FASI = ["Idea","Prototipo","Sviluppo","Beta","Uscita"];
 const MONDI = [
-  { id:"spiriti", nome:"Keeper of the Five Spirits", colore:"#2ee6a8", fase:1, clip:"anteprime/spiriti.mp4",
-    genere:"Azione 2D · metroidvania", motore:"HTML5 Canvas", piattaforme:["PC","Browser"],
+  { id:"spiriti", nome:"Keeper of the Five Spirits", colore:"#2ee6a8", fase:3, clip:"anteprime/spiriti.mp4",
+    genere:"Azione 2D · metroidvania", motore:"HTML5 Canvas", piattaforme:["PC","Browser","Mobile"],
     desc:"Cinque spiriti elementali da cambiare al volo: combattimento rapido da anime ed esplorazione a piattaforme in pixel art.",
     prossimo:"Nuove zone da esplorare.",
-    etichette:["pixel art","5 elementi","risveglio"], anteprima:"giochi/spiriti/" },
-  { id:"sigil", nome:"SIGIL", colore:"#e0b04a", fase:2, clip:"anteprime/sigil.mp4",
-    genere:"Carte · strategia a turni", motore:"Web app (PWA)", piattaforme:["Browser","Telefono"],
+    etichette:["pixel art","5 elementi"], anteprima:"giochi/spiriti/" },
+  { id:"sigil", nome:"SIGIL", colore:"#e0b04a", fase:3, clip:"anteprime/sigil.mp4",
+    genere:"Carte · strategia a turni", motore:"Web app (PWA)", piattaforme:["PC","Browser","Mobile"],
     desc:"Ogni notte il Sigillo si allenta e sale l'Ombra, che gioca le tue stesse carte. Sei ore, tre rovine, cinque casate.",
     prossimo:"Più carte e più modi di giocare.",
-    etichette:["carte","casate","duello"], anteprima:"https://respawnsbs.github.io/sigil/" },
-  { id:"nexus", nome:"Nexus di Cenere", colore:"#ff6a3d", fase:2, clip:"anteprime/nexus.mp4",
-    genere:"Dark fantasy · battaglie automatiche", motore:"Godot 4", piattaforme:["Telefono","Browser"],
+    etichette:["carte","duello"], anteprima:"https://respawnsbs.github.io/sigil/" },
+  { id:"nexus", nome:"Nexus di Cenere", colore:"#ff6a3d", fase:3, clip:"anteprime/nexus.mp4",
+    genere:"Dark fantasy · battaglie automatiche", motore:"Godot 4", piattaforme:["PC","Browser","Mobile"],
     desc:"Un accampamento che cresce nella nebbia di cenere, un bosco da esplorare e battaglie a stanze con i Legati.",
     prossimo:"Nuovi edifici per l'accampamento.",
-    etichette:["isometrico","6 Legati","2 boss"], anteprima:"https://respawnsbs.github.io/nexus-di-cenere-web/" },
-  { id:"nighttouge", nome:"NightTouge", colore:"#ff3d8b", fase:2, clip:"anteprime/nighttouge.mp4",
-    genere:"Drift · guida 3D in montagna", motore:"Godot 4", piattaforme:["PC","Android"],
+    etichette:["isometrico"], anteprima:"https://respawnsbs.github.io/nexus-di-cenere-web/" },
+  { id:"nighttouge", nome:"NightTouge", colore:"#ff3d8b", fase:3, clip:"anteprime/nighttouge.mp4",
+    genere:"Drift · guida 3D in montagna", motore:"Godot 4", piattaforme:["PC","Mobile"],
     desc:"Derapate sul Passo dei Cedri, una strada di montagna giapponese tra paesi, cedri e luci della sera. Garage, nitro, giorno e notte; auto e mappe nuove si aggiungono con le mod.",
     prossimo:"Nuove auto e nuovi passi di montagna.",
-    etichette:["drift","giorno e notte","controller"], anteprima:null,
+    etichette:["drift","racing"], anteprima:null,
     scarica:"https://github.com/respawnsbs/respawn-sito/releases/download/nighttouge-v0.1/NightTouge-Windows.zip",
     scarica_android:"https://github.com/respawnsbs/respawn-sito/releases/download/nighttouge-v0.1/NightTouge-Android.apk" },
   { id:"inzan", nome:"INZAN", colore:"#e8384f", fase:1, clip:null, foto:"anteprime/inzan.jpg",
@@ -512,11 +512,11 @@ const MONDI = [
     desc:"Carica la fionda con le bombe e abbatti le torri degli slime gelatinosi. Cinque bombe, ognuna col suo botto: a grappolo, pesante, di ghiaccio e di fuoco.",
     prossimo:"Nuovi livelli e nuove bombe.",
     etichette:["fionda","5 bombe","telefono"], anteprima:"giochi/slimebusters/" },
-  { id:"turbogol", nome:"TURBOGOL", colore:"#8b3dff", fase:1, clip:null, foto:"anteprime/turbogol.jpg",
-    genere:"Calcio con auto a razzo · arena 3D", motore:"Three.js", piattaforme:["Browser","PC","Telefono"],
+  { id:"turbogol", nome:"TURBOGOL", colore:"#8b3dff", fase:3, clip:null, foto:"anteprime/turbogol.jpg",
+    genere:"Calcio con auto a razzo · arena 3D", motore:"Three.js", piattaforme:["PC","Browser","Mobile"],
     desc:"Auto a razzo e un pallone gigante: salti, turbo e gol al volo in partite da 1 contro 1 fino a 3 contro 3, con i bot a riempire i posti vuoti.",
     prossimo:"Nuove auto e nuovi stadi.",
-    etichette:["auto","calcio","fino a 3v3"], anteprima:"giochi/turbogol/" },
+    etichette:["auto","razzo"], anteprima:"giochi/turbogol/" },
   { id:"arena", nome:"Emberfall", colore:"#b6f03c", fase:1, clip:"anteprime/arena.mp4",
     genere:"Roguelite dark fantasy · arena a ondate", motore:"HTML5 Canvas", piattaforme:["PC","Browser"],
     desc:"Sei l'ultimo custode di un bosco invaso dalla nebbia: resisti alle ondate di mostri notte dopo notte e tra una e l'altra potenzi l'eroe.",
@@ -576,7 +576,7 @@ const DIARIO = [
       : m.foto ? `<img src="${m.foto}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">`
       : `<span class="lettera">?</span>`;
     s.innerHTML = `
-      <div class="arte">${arte}<span class="nastro"></span></div>
+      <div class="arte">${arte}${m.fase < 3 ? `<span class="nastro"></span>` : ""}</div>
       <div class="info">
         <div class="alto mono"><span>Mondo ${pad(i+1)}</span><span style="color:${m.colore}">${FASI[m.fase]}</span></div>
         <h4>${m.nome}</h4>
