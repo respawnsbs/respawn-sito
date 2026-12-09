@@ -718,12 +718,15 @@ const PERSONAGGI = [
 const mondo = document.getElementById("mondo");
 const canvas = document.getElementById("scena");
 const tocco = matchMedia("(pointer:coarse)").matches;
+// telefoni con almeno 4 GB (Android lo dice, iPhone no): tutti i video dei portali accesi come su PC;
+// gli altri (e gli iPhone, che hanno poca memoria grafica) solo il video del portale più vicino
+const unVideo = tocco && !((navigator.deviceMemory || 0) >= 4);
 if (tocco) mondo.classList.add("tocco");
 const pad = n => String(n).padStart(2,"0");
 
 let renderer;
 try {
-  // sui telefoni (tocco) modalità leggera: niente antialias, ombre più semplici, un video alla volta,
+  // sui telefoni (tocco) modalità leggera: niente antialias, ombre più semplici, un video alla volta (vedi unVideo),
   // perché Safari su iPhone ha poca memoria grafica e se la finisce spegne il 3D
   renderer = new THREE.WebGLRenderer({ canvas, antialias:!tocco, powerPreference:"high-performance" });
 } catch (e) { dispatchEvent(new Event("varco:errore3d")); throw e; }
@@ -1009,12 +1012,12 @@ const portali = CON_PORTALE.map((m, i) => {
   let map = nulla, foto = null, v = null;
   if (m.clip){
     v = document.createElement("video");
-    Object.assign(v, { src:m.clip, muted:true, loop:true, playsInline:true, preload: tocco ? "metadata" : "auto" });
+    Object.assign(v, { src:m.clip, muted:true, loop:true, playsInline:true, preload: unVideo ? "metadata" : "auto" });
     v.setAttribute("muted",""); v.setAttribute("playsinline","");
     video.push(v);
     map = new THREE.VideoTexture(v); map.colorSpace = THREE.SRGBColorSpace;
     // sui telefoni gira solo il video del portale più vicino: gli altri mostrano la loro foto
-    if (tocco){ foto = new THREE.TextureLoader().load(m.clip.replace(".mp4", ".jpg")); foto.colorSpace = THREE.SRGBColorSpace; }
+    if (unVideo){ foto = new THREE.TextureLoader().load(m.clip.replace(".mp4", ".jpg")); foto.colorSpace = THREE.SRGBColorSpace; }
   } else if (m.foto){
     // giochi ancora senza video: il portale mostra un'immagine fissa
     foto = new THREE.TextureLoader().load(m.foto); foto.colorSpace = THREE.SRGBColorSpace;
@@ -1427,14 +1430,14 @@ document.getElementById("salta").addEventListener("click", salta);
 function salta(){ if (aTerra && !bloccato){ vy = 7.2; aTerra = false; gesto("Jump"); } }
 
 let videoAvviati = false;
-function avviaVideo(){
-  if (videoAvviati || tocco) return;   // sui telefoni ci pensa videoVicino()
+function avviaVideo(forza){
+  if ((videoAvviati && !forza) || unVideo) return;   // con un video solo ci pensa videoVicino()
   // ogni video parte per conto suo: se uno non parte, gli altri non restano fermi
-  video.forEach(v => v.play().then(() => videoAvviati = true).catch(() => {}));
+  video.forEach(v => { if (v.paused) v.play().then(() => videoAvviati = true).catch(() => {}); });
 }
 avviaVideo();
 // telefoni: se il browser blocca i video partiti da soli, dentro un tocco invece partono
-function videoAlTocco(){ if (tocco){ timerVideo = 0; videoVicino(0); } else avviaVideo(); }
+function videoAlTocco(){ if (unVideo){ timerVideo = 0; videoVicino(0); } else avviaVideo(true); }
 addEventListener("pointerup", videoAlTocco, { capture:true, passive:true });
 addEventListener("touchend", videoAlTocco, { capture:true, passive:true });
 
@@ -1688,7 +1691,7 @@ function aggiorna(dt){
     p.gemma.rotation.y = t*1.2; p.gemma.position.y = BASE_Y + ALT + 1.12 + Math.sin(t*2 + p.i)*.06;
     p.rune.children.forEach(r => { const f = r.userData.f + t*.5; r.position.set(Math.cos(f)*(LARGH/2 + .15), Math.sin(f)*(ALT/2 + .15), 0); r.rotation.y = t*3; });
   });
-  if (tocco) videoVicino(dt);
+  if (unVideo) videoVicino(dt);
   if (migliore < 0 && Math.hypot(pos.x - PIAZZA.x, pos.z - PIAZZA.z) < NEXUS_R) migliore = NEXUS;
   if (!entrando) mostraCarta(migliore);
   accento.lerp(C(migliore >= 0 ? MONDI[migliore].colore : TEAL), 1 - Math.exp(-3*dt));
